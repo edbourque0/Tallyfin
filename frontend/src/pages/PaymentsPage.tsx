@@ -4,8 +4,9 @@ import { useQuery } from '@tanstack/react-query';
 import { api } from '../lib/api';
 import { dateShort, money, plural } from '../lib/format';
 import type { AppSettings, Payment } from '../lib/types';
-import { Card, EmptyState, ErrorBanner, Spinner, StatTile, useElementWidth } from '../components/ui';
-import { PaymentList } from '../components/PaymentList';
+import { Card, EmptyState, ErrorBanner, Spinner, useElementWidth } from '../components/ui';
+import { PaymentList, TRASH_ICON } from '../components/PaymentList';
+import { CurrencyNotice } from '../components/CurrencyNotice';
 import { useDeletePayment, usePendingPaymentDeletes } from '../lib/undo';
 
 export function PaymentsPage() {
@@ -41,18 +42,22 @@ export function PaymentsPage() {
     return { total, month, thisYear };
   }, [list]);
 
+  const anyPeriod = filtered.some((p) => p.period_start);
+
   if (payments.isLoading) return <Spinner label="Loading payments…" />;
   if (payments.error) return <ErrorBanner error={payments.error} onRetry={() => payments.refetch()} retrying={payments.isFetching} />;
 
   return (
     <div className="stack" ref={wrapRef}>
-      <div className="grid grid-kpi">
-        <StatTile label="Collected this month" value={money(stats.month, currency)} />
-        <StatTile label="Collected this year" value={money(stats.thisYear, currency)} />
-        <StatTile label="All time" value={money(stats.total, currency)} hint={plural(list.length, 'payment')} />
-      </div>
+      <CurrencyNotice />
       <div className="row-between">
-        <p className="text-muted">Every payment, newest first. To record one, use “Payment” on the dashboard or on a subscriber.</p>
+        <p className="ledger-sum">
+          <span><strong>{money(stats.month, currency)}</strong> this month</span>
+          <span><strong>{money(stats.thisYear, currency)}</strong> this year</span>
+          <span>
+            <strong>{money(stats.total, currency)}</strong> all time, {plural(list.length, 'payment')}
+          </span>
+        </p>
         <input
           className="search"
           type="search"
@@ -83,9 +88,8 @@ export function PaymentsPage() {
                 <th>Subscriber</th>
                 <th>Plan</th>
                 <th className="num">Amount</th>
-                <th>Period covered</th>
+                {anyPeriod && <th>Period covered</th>}
                 <th>Method</th>
-                <th>Note</th>
                 <th />
               </tr>
             </thead>
@@ -95,16 +99,16 @@ export function PaymentsPage() {
                   <td>{dateShort(p.paid_at)}</td>
                   <td>
                     <Link to={`/subscribers/${p.subscriber}`}>{p.subscriber_name}</Link>
+                    {p.note && <div className="pay-note">{p.note}</div>}
                   </td>
                   <td>{p.plan_name ?? <span className="text-muted">—</span>}</td>
                   <td className="num strong">{money(p.amount, p.currency)}</td>
-                  <td className="small">{p.period_start ? `${dateShort(p.period_start)} → ${dateShort(p.period_end)}` : '—'}</td>
+                  {anyPeriod && <td className="small">{p.period_start ? `${dateShort(p.period_start)} → ${dateShort(p.period_end)}` : '—'}</td>}
                   <td>{p.method || <span className="text-muted">—</span>}</td>
-                  <td className="small text-2">{p.note}</td>
                   <td>
                     <div className="actions">
-                      <button className="btn btn-ghost btn-sm" onClick={() => deletePayment(p)} aria-label={`Delete ${money(p.amount, p.currency)} payment from ${p.subscriber_name}`}>
-                        Delete
+                      <button className="icon-btn" onClick={() => deletePayment(p)} aria-label={`Delete ${money(p.amount, p.currency)} payment from ${p.subscriber_name}`} title="Delete payment">
+                        {TRASH_ICON}
                       </button>
                     </div>
                   </td>

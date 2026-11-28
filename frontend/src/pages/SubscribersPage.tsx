@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { api } from '../lib/api';
 import { dateShort, daysLabel, hours, money, relative } from '../lib/format';
 import type { AppSettings, Plan, Subscriber } from '../lib/types';
-import { Avatar, Card, EmptyState, ErrorBanner, Spinner, StatusBadge, useElementWidth, useSort, SortHeader } from '../components/ui';
+import { Avatar, Card, EmptyState, ErrorBanner, Spinner, StatusBadge, useDetailsPopover, useElementWidth, useSort, SortHeader } from '../components/ui';
 import { PaymentModal, SubscriptionModal } from '../components/SubscriberModals';
 
 /** Below this content width the table becomes a list of people; below COMPACT_BELOW it drops the usage columns. */
@@ -13,8 +13,8 @@ const COMPACT_BELOW = 1040;
 const TIGHT_BELOW = 840;
 
 const SORTS: { value: string; label: string; key: keyof Row; dir: 'asc' | 'desc' }[] = [
-  { value: 'name', label: 'Name', key: 'name', dir: 'asc' },
   { value: 'due', label: 'Next payment', key: 'due', dir: 'asc' },
+  { value: 'name', label: 'Name', key: 'name', dir: 'asc' },
   { value: 'status', label: 'Status', key: 'status', dir: 'asc' },
   { value: 'revenue', label: 'Monthly revenue', key: 'revenue', dir: 'desc' },
 ];
@@ -34,7 +34,8 @@ interface Row {
   name: string;
   plan: string;
   status: string;
-  due: string;
+  /** null for anyone not billed, so they sort after everyone with a date. */
+  due: string | null;
   daysUntil: number | null;
   lastWatched: string;
   hours30: number;
@@ -64,9 +65,20 @@ export function SubscribersPage() {
   const setSearch = (q: string) => setParam('q', q);
   const setPlanFilter = (p: string) => setParam('plan', p);
   const setShowRemoved = (v: boolean) => setParam('removed', v ? '1' : '');
+  const activeFilters = (planFilter ? 1 : 0) + (showRemoved ? 1 : 0);
+  const clearFilters = () =>
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        ['show', 'q', 'plan', 'removed'].forEach((k) => next.delete(k));
+        return next;
+      },
+      { replace: true },
+    );
   const [editing, setEditing] = useState<Subscriber | null>(null);
   const [paying, setPaying] = useState<Subscriber | null>(null);
   const [wrapRef, width] = useElementWidth<HTMLDivElement>();
+  const filtersRef = useDetailsPopover<HTMLDetailsElement>();
   const asList = width > 0 && width < LIST_BELOW;
   const tight = width > 0 && width < TIGHT_BELOW;
 
@@ -89,7 +101,7 @@ export function SubscribersPage() {
         name: s.name,
         plan: s.plan?.name ?? '',
         status: s.status,
-        due: s.next_payment_date ?? '',
+        due: s.is_paying && s.next_payment_date ? s.next_payment_date : null,
         daysUntil: s.days_until_due,
         lastWatched: s.usage?.last_watched_at ?? '',
         hours30: s.usage?.hours_30d ?? 0,
@@ -120,9 +132,10 @@ export function SubscribersPage() {
     });
   }, [rows, search, planFilter, filter]);
 
-  const { sorted, toggle: toggleSort, setSort, key: sortKey, dir: sortDir } = useSort<Row>(filtered, (params.get('sort') as keyof Row) || 'name', params.get('dir') === 'desc' ? 'desc' : 'asc');
+  // Default order: who owes first (earliest due date at the top), since that's what this page is opened for.
+  const { sorted, toggle: toggleSort, setSort, key: sortKey, dir: sortDir } = useSort<Row>(filtered, (params.get('sort') as keyof Row) || 'due', params.get('dir') === 'desc' ? 'desc' : 'asc');
   useEffect(() => {
-    const wantSort = sortKey === 'name' && sortDir === 'asc' ? null : String(sortKey);
+    const wantSort = sortKey === 'due' && sortDir === 'asc' ? null : String(sortKey);
     const wantDir = wantSort ? sortDir : null;
     if (params.get('sort') === wantSort && params.get('dir') === wantDir) return; // already in the URL: no navigation
     setParams(
@@ -199,17 +212,30 @@ export function SubscribersPage() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
-          <select value={planFilter} onChange={(e) => setPlanFilter(e.target.value)} aria-label="Filter by plan">
-            <option value="">All plans</option>
-            {(plans.data ?? []).map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-              </option>
-            ))}
-          </select>
+          <details className="filters" ref={filtersRef}>
+            <summary className="btn">
+              Filters{activeFilters > 0 ? <span className="filters-count">{activeFilters}</span> : null}
+            </summary>
+            <div className="filters-panel">
+              <label className="field">
+                <span>Plan</span>
+                <select value={planFilter} onChange={(e) => setPlanFilter(e.target.value)}>
+                  <option value="">All plans</option>
+                  {(plans.data ?? []).map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="check">
+                <input type="checkbox" checked={showRemoved} onChange={(e) => setShowRemoved(e.target.checked)} /> Include people removed from Jellyfin
+              </label>
+            </div>
+          </details>
           {asList && (
             <select
-              value={SORTS.find((o) => o.key === sortKey)?.value ?? 'name'}
+              value={SORTS.find((o) => o.key === sortKey)?.value ?? 'due'}
               onChange={(e) => {
                 const o = SORTS.find((x) => x.value === e.target.value)!;
                 setSort(o.key, o.dir);
@@ -223,9 +249,6 @@ export function SubscribersPage() {
               ))}
             </select>
           )}
-          <button type="button" className={`chip ${showRemoved ? 'active' : ''}`} aria-pressed={showRemoved} onClick={() => setShowRemoved(!showRemoved)}>
-            Include removed users
-          </button>
         </div>
       </div>
 
@@ -239,7 +262,11 @@ export function SubscribersPage() {
         <ul className="people" aria-label="Subscribers">
           {sorted.length === 0 && (
             <li className="people-empty">
-              <EmptyState title="No one matches">Try another filter or clear the search.</EmptyState>
+              <EmptyState title="No one matches">
+                <button type="button" className="btn btn-sm" onClick={clearFilters} style={{ marginTop: 8 }}>
+                  Clear filters and search
+                </button>
+              </EmptyState>
             </li>
           )}
           {sorted.map((r) => {
@@ -254,9 +281,12 @@ export function SubscribersPage() {
                     <div className="person-meta">
                       <StatusBadge status={s.status} label={s.status_label} />
                       {s.next_payment_date && s.is_paying ? (
-                        <span className={`small ${dueTone}`}>
-                          {dateShort(s.next_payment_date)} · {daysLabel(s.days_until_due)}
-                        </span>
+                        <>
+                          <span className={`small ${dueTone}`}>
+                            {dateShort(s.next_payment_date)} · {daysLabel(s.days_until_due)}
+                          </span>
+                          <span className="small text-muted">{money(r.revenue, s.plan?.currency ?? currency)}/month</span>
+                        </>
                       ) : s.plan ? (
                         <span className="small text-muted">{s.plan.name}</span>
                       ) : null}
@@ -264,9 +294,11 @@ export function SubscribersPage() {
                   </div>
                 </Link>
                 <div className="person-actions">
-                  <button className="btn btn-sm" onClick={() => setPaying(s)} aria-label={`Record a payment for ${s.name}`}>
-                    Payment
-                  </button>
+                  {s.is_paying && (
+                    <button className="btn btn-sm" onClick={() => setPaying(s)} aria-label={`Record a payment from ${s.name}`}>
+                      Payment
+                    </button>
+                  )}
                   <button className="icon-btn" onClick={() => setEditing(s)} aria-label={`Edit ${s.name}`} title="Edit">
                     {EDIT_ICON}
                   </button>
@@ -288,7 +320,7 @@ export function SubscribersPage() {
                 <SortHeader<Row> label="30d watched" column="hours30" sort={subSort} defaultDir="desc" className="num col-usage" />
                 <SortHeader<Row> label="Plays" column="plays30" sort={subSort} defaultDir="desc" className="num col-usage" />
                 <SortHeader<Row> label="Requests" column="requests30" sort={subSort} defaultDir="desc" className="num col-usage" />
-                <SortHeader<Row> label="/ month" column="revenue" sort={subSort} defaultDir="desc" className="num col-revenue" />
+                <SortHeader<Row> label="Per month" column="revenue" sort={subSort} defaultDir="desc" className="num col-revenue" />
                 <th />
               </tr>
             </thead>
@@ -296,7 +328,11 @@ export function SubscribersPage() {
               {sorted.length === 0 && (
                 <tr>
                   <td colSpan={10}>
-                    <EmptyState title="No one matches">Try another filter or clear the search.</EmptyState>
+                    <EmptyState title="No one matches">
+                      <button type="button" className="btn btn-sm" onClick={clearFilters} style={{ marginTop: 8 }}>
+                        Clear filters and search
+                      </button>
+                    </EmptyState>
                   </td>
                 </tr>
               )}
@@ -312,7 +348,7 @@ export function SubscribersPage() {
                             <Link to={`/subscribers/${s.id}`}>{s.name}</Link>
                           </div>
                           <div className="sub">
-                            {s.is_admin && <span className="tag">admin</span>} {s.is_disabled && <span className="tag">{s.access_disabled_by_app ? 'disabled by Tallyfin' : 'disabled'}</span>}{' '}
+                            {s.is_admin && <span className="tag">admin</span>} {s.is_disabled && <span className="tag">{s.access_disabled_by_app ? 'access off (Tallyfin)' : 'access off'}</span>}{' '}
                             {s.removed_from_jellyfin && <span className="tag">removed</span>} {s.contact || s.email || ''}
                           </div>
                         </div>
@@ -338,12 +374,15 @@ export function SubscribersPage() {
                     <td className="num col-usage">{s.usage?.seerr_user_id != null ? r.requests30 : <span className="text-muted">—</span>}</td>
                     <td className="num col-revenue">{s.is_paying ? money(r.revenue, s.plan?.currency ?? currency) : <span className="text-muted">—</span>}</td>
                     <td>
+                      {/* Payment only where there is a plan to pay for; editing is one quiet icon. */}
                       <div className="actions">
-                        <button className="btn btn-sm" onClick={() => setPaying(s)} aria-label={`Record a payment for ${s.name}`}>
-                          Payment
-                        </button>
-                        <button className="btn btn-sm" onClick={() => setEditing(s)} aria-label={`Edit ${s.name}'s subscription`}>
-                          Edit
+                        {s.is_paying && (
+                          <button className="btn btn-sm" onClick={() => setPaying(s)} aria-label={`Record a payment from ${s.name}`}>
+                            Payment
+                          </button>
+                        )}
+                        <button className="icon-btn" onClick={() => setEditing(s)} aria-label={`Edit ${s.name}'s subscription`} title="Edit">
+                          {EDIT_ICON}
                         </button>
                       </div>
                     </td>

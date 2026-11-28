@@ -6,12 +6,12 @@ import type { Payment } from './types';
 import { useToast } from '../components/ui';
 import { invalidateSubscriberData } from '../components/SubscriberModals';
 
-/** How long "Undo" stays available before a deleted payment is really deleted. */
-export const UNDO_MS = 6000;
+/** How long "Undo" stays available before a deleted payment is really deleted (paused while the toast is hovered or focused). */
+export const UNDO_MS = 8000;
 
-// Payments deleted in the UI but not yet on the server. Module-level so the countdown, and the hidden
-// row, survive navigating between pages; flushed with keepalive requests if the tab is closed.
-const pending = new Map<number, { timer: number; path: string }>();
+// Payments deleted in the UI but not yet on the server. Module-level so the hidden row survives navigating
+// between pages; the toast's own countdown commits the delete, and pagehide flushes any still pending.
+const pending = new Map<number, { path: string }>();
 const listeners = new Set<() => void>();
 let snapshot: ReadonlySet<number> = new Set();
 
@@ -27,10 +27,7 @@ function subscribe(listener: () => void) {
 
 if (typeof window !== 'undefined') {
   window.addEventListener('pagehide', () => {
-    pending.forEach(({ timer, path }) => {
-      window.clearTimeout(timer);
-      api.deleteOnUnload(path);
-    });
+    pending.forEach(({ path }) => api.deleteOnUnload(path));
     pending.clear();
   });
 }
@@ -69,16 +66,17 @@ export function useDeletePayment() {
       }
     };
 
-    const timer = window.setTimeout(commit, UNDO_MS);
-    pending.set(payment.id, { timer, path });
+    pending.set(payment.id, { path });
     emit();
 
     push(`Deleted ${money(payment.amount, payment.currency)} from ${payment.subscriber_name}.`, 'info', {
       duration: UNDO_MS,
+      onExpire: () => {
+        if (pending.has(payment.id)) void commit();
+      },
       action: {
         label: 'Undo',
         onClick: () => {
-          window.clearTimeout(timer);
           pending.delete(payment.id);
           emit();
         },

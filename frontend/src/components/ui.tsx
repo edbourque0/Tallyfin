@@ -15,12 +15,16 @@ interface Toast {
   text: string;
   kind: 'ok' | 'error' | 'info';
   action?: ToastAction;
+  duration: number;
+  onExpire?: () => void;
 }
 
 interface ToastOptions {
-  /** Milliseconds before it disappears. Defaults: 4 s, 7 s for errors. */
+  /** Milliseconds before it disappears. Defaults: 4 s, 7 s for errors. Paused while hovered or focused. */
   duration?: number;
   action?: ToastAction;
+  /** Runs when the toast times out or is closed, but not when its action is used (e.g. commit a delete unless Undo). */
+  onExpire?: () => void;
 }
 
 interface ToastApi {
@@ -33,45 +37,107 @@ const ToastContext = createContext<ToastApi>({ push: () => 0, dismiss: () => {} 
 export function ToastProvider({ children }: { children: React.ReactNode }) {
   const [toasts, setToasts] = useState<Toast[]>([]);
   const dismiss = useCallback((id: number) => setToasts((list) => list.filter((t) => t.id !== id)), []);
-  const push = useCallback(
-    (text: string, kind: Toast['kind'] = 'info', options: ToastOptions = {}) => {
-      const id = Date.now() + Math.random();
-      setToasts((list) => [...list, { id, text, kind, action: options.action }]);
-      window.setTimeout(() => dismiss(id), options.duration ?? (kind === 'error' ? 7000 : 4000));
-      return id;
-    },
-    [dismiss],
-  );
+  const push = useCallback((text: string, kind: Toast['kind'] = 'info', options: ToastOptions = {}) => {
+    const id = Date.now() + Math.random();
+    const duration = options.duration ?? (kind === 'error' ? 7000 : 4000);
+    setToasts((list) => [...list, { id, text, kind, action: options.action, duration, onExpire: options.onExpire }]);
+    return id;
+  }, []);
   const value = useMemo(() => ({ push, dismiss }), [push, dismiss]);
   return (
     <ToastContext.Provider value={value}>
       {children}
       <div className="toasts">
         {toasts.map((t) => (
-          <div key={t.id} className={`toast ${t.kind}`} role={t.kind === 'error' ? 'alert' : 'status'}>
-            {t.kind !== 'info' && <span className="toast-icon">{t.kind === 'ok' ? CHECK_ICON : ISSUE_ICONS.alert}</span>}
-            <span className="toast-text">{t.text}</span>
-            {t.action && (
-              <button
-                type="button"
-                className="toast-action"
-                onClick={() => {
-                  t.action!.onClick();
-                  dismiss(t.id);
-                }}
-              >
-                {t.action.label}
-              </button>
-            )}
-            <button type="button" className="toast-close" onClick={() => dismiss(t.id)} aria-label="Dismiss">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
-                <path d="M18 6 6 18M6 6l12 12" />
-              </svg>
-            </button>
-          </div>
+          <ToastItem key={t.id} toast={t} onDone={() => dismiss(t.id)} />
         ))}
       </div>
     </ToastContext.Provider>
+  );
+}
+
+/** One toast. Its countdown pauses while the pointer is over it or focus is inside it, so Undo can't run out mid-reach. */
+function ToastItem({ toast: t, onDone }: { toast: Toast; onDone: () => void }) {
+  const remaining = React.useRef(t.duration);
+  const startedAt = React.useRef(0);
+  const timer = React.useRef<number | null>(null);
+  const finished = React.useRef(false);
+  const hovered = React.useRef(false);
+  const focused = React.useRef(false);
+
+  const finish = React.useCallback(
+    (expired: boolean) => {
+      if (finished.current) return;
+      finished.current = true;
+      if (timer.current) window.clearTimeout(timer.current);
+      if (expired) t.onExpire?.();
+      onDone();
+    },
+    [t, onDone],
+  );
+  const pause = () => {
+    if (timer.current === null) return;
+    window.clearTimeout(timer.current);
+    timer.current = null;
+    remaining.current -= Date.now() - startedAt.current;
+  };
+  const resume = () => {
+    if (finished.current || timer.current !== null || hovered.current || focused.current) return;
+    startedAt.current = Date.now();
+    timer.current = window.setTimeout(() => finish(true), Math.max(remaining.current, 1000));
+  };
+  useEffect(() => {
+    resume();
+    return () => {
+      // Reset the handle too, so a StrictMode remount can start the countdown again.
+      if (timer.current) window.clearTimeout(timer.current);
+      timer.current = null;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- start once per toast
+  }, []);
+
+  return (
+    <div
+      className={`toast ${t.kind}`}
+      role={t.kind === 'error' ? 'alert' : 'status'}
+      onMouseEnter={() => {
+        hovered.current = true;
+        pause();
+      }}
+      onMouseLeave={() => {
+        hovered.current = false;
+        resume();
+      }}
+      onFocus={() => {
+        focused.current = true;
+        pause();
+      }}
+      onBlur={(e) => {
+        if (e.currentTarget.contains(e.relatedTarget as Node | null)) return;
+        focused.current = false;
+        resume();
+      }}
+    >
+      <span className="toast-icon">{t.kind === 'ok' ? CHECK_ICON : t.kind === 'error' ? ISSUE_ICONS.alert : ISSUE_ICONS.info}</span>
+      <span className="toast-text">{t.text}</span>
+      {t.action && (
+        <button
+          type="button"
+          className="toast-action"
+          onClick={() => {
+            t.action!.onClick();
+            finish(false);
+          }}
+        >
+          {t.action.label}
+        </button>
+      )}
+      <button type="button" className="toast-close" onClick={() => finish(true)} aria-label="Dismiss">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
+          <path d="M18 6 6 18M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
   );
 }
 
@@ -510,6 +576,33 @@ export function useSort<T>(rows: T[], initialKey: keyof T, initialDir: 'asc' | '
     setDir(nextDir);
   };
   return { sorted, key, dir, toggle, setSort, indicator };
+}
+
+// ---------------------------------------------------------------- popovers
+
+/** A <details> used as a popover closes on a click outside it or on Escape, like a menu would. */
+export function useDetailsPopover<T extends HTMLDetailsElement>() {
+  const ref = React.useRef<T>(null);
+  useEffect(() => {
+    const close = (e: Event) => {
+      const el = ref.current;
+      if (!el?.open) return;
+      if (e instanceof KeyboardEvent) {
+        if (e.key !== 'Escape') return;
+        el.open = false;
+        el.querySelector('summary')?.focus();
+        return;
+      }
+      if (!el.contains(e.target as Node)) el.open = false;
+    };
+    document.addEventListener('mousedown', close);
+    document.addEventListener('keydown', close);
+    return () => {
+      document.removeEventListener('mousedown', close);
+      document.removeEventListener('keydown', close);
+    };
+  }, []);
+  return ref;
 }
 
 // ---------------------------------------------------------------- responsive helpers

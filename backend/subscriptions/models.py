@@ -23,6 +23,11 @@ from django.db import models
 DAYS_PER_MONTH = Decimal("30.4375")
 
 
+# Seen by friends and family on their screens right before Jellyfin signs them out: friendly, not a vendor notice.
+DEFAULT_DISABLE_MESSAGE = "Your Jellyfin access is paused for now because a payment is overdue. Send me a message and it'll be back on in a minute."
+OLD_DEFAULT_DISABLE_MESSAGE = "Your subscription to this server has expired. Contact the admin to renew your access."
+
+
 class AppSettings(models.Model):
     """Singleton settings row (pk=1)."""
 
@@ -83,9 +88,11 @@ class AppSettings(models.Model):
     disable_message = models.CharField(
         max_length=300,
         blank=True,
-        default="Your subscription to this server has expired. Contact the admin to renew your access.",
+        default=DEFAULT_DISABLE_MESSAGE,
         help_text="Shown on the user's active Jellyfin sessions just before they are logged out.",
     )
+    # Automatic enforcement stays on hold until the owner has seen who it would affect and started it.
+    auto_disable_started_at = models.DateTimeField(null=True, blank=True)
 
     # Runtime state
     last_sync_at = models.DateTimeField(null=True, blank=True)

@@ -53,7 +53,6 @@ export function SubscriberDetailPage() {
   const u = s.usage;
   const planCurrency = s.plan?.currency ?? currency;
   const payments = s.payments.filter((p) => !pendingDeletes.has(p.id));
-  const lastPayment = payments[0];
   const jellyfinReady = Boolean(settings.data?.jellyfin_configured);
   const jellyfinConn = settings.data?.connections?.jellyfin;
   const tracearrOn = Boolean(settings.data?.tracearr_configured);
@@ -72,7 +71,7 @@ export function SubscriberDetailPage() {
           </div>
           <div className="detail-tags">
             {s.is_admin && <span className="tag">Jellyfin admin</span>}
-            {s.is_disabled && <span className="tag">{s.access_disabled_by_app ? 'Access off (Tallyfin)' : 'Disabled in Jellyfin'}</span>}
+            {s.is_disabled && <span className="tag">{s.access_disabled_by_app ? 'Access off (Tallyfin)' : 'Access off in Jellyfin'}</span>}
             {s.removed_from_jellyfin && <span className="tag">Removed from Jellyfin</span>}
             {seen.length > 0 && <span className="small text-muted">{seen.join(' · ')}</span>}
           </div>
@@ -129,26 +128,9 @@ export function SubscriberDetailPage() {
           )}
         </div>
         <div className="billing-fact">
-          <span className="stat-label">Last payment</span>
-          {lastPayment ? (
-            <>
-              <span className="billing-value">{money(lastPayment.amount, lastPayment.currency)}</span>
-              <span className="small text-muted">
-                {dateShort(lastPayment.paid_at)}
-                {lastPayment.method ? ` · ${lastPayment.method}` : ''}
-              </span>
-            </>
-          ) : (
-            <>
-              <span className="billing-value text-muted">None yet</span>
-              <span className="small text-muted">&nbsp;</span>
-            </>
-          )}
-        </div>
-        <div className="billing-fact">
           <span className="stat-label">Paid in total</span>
           <span className="billing-value">{money(payments.reduce((sum, p) => sum + Number(p.amount), 0), planCurrency)}</span>
-          <span className="small text-muted">{s.subscription_start ? `since ${dateShort(s.subscription_start)}` : '\u00a0'}</span>
+          <span className="small text-muted">{payments.length ? `since ${dateShort(payments[payments.length - 1].paid_at)}` : 'nothing yet'}</span>
         </div>
       </section>
 
@@ -166,27 +148,29 @@ export function SubscriberDetailPage() {
             <Card
               title="Jellyfin access"
               subtitle={
-                s.is_disabled
-                  ? s.access_disabled_by_app && s.access_disabled_at
-                    ? `Turned off by Tallyfin ${relative(s.access_disabled_at)}`
-                    : 'Turned off'
-                  : `${s.name} can sign in`
+                // Without Jellyfin, Tallyfin can't know whether this person can sign in: say so rather than guess.
+                !jellyfinReady
+                  ? "Unknown: Jellyfin isn't connected yet"
+                  : s.is_disabled
+                    ? s.access_disabled_by_app && s.access_disabled_at
+                      ? `Turned off by Tallyfin ${relative(s.access_disabled_at)}`
+                      : 'Turned off'
+                    : `${s.name} can sign in`
               }
               actions={
-                <button
-                  className={`btn btn-sm ${s.is_disabled ? '' : 'btn-danger'}`}
-                  disabled={access.isPending || !jellyfinReady}
-                  title={jellyfinReady ? undefined : 'Connect Jellyfin in Settings first'}
-                  onClick={() => (s.is_disabled ? access.mutate(false) : setConfirmDisable(true))}
-                >
-                  {access.isPending && s.is_disabled && <div className="spinner" />}
-                  {s.is_disabled ? 'Turn access back on' : 'Turn off access…'}
-                </button>
+                jellyfinReady ? (
+                  <button
+                    className={`btn btn-sm ${s.is_disabled ? '' : 'btn-danger'}`}
+                    disabled={access.isPending}
+                    onClick={() => (s.is_disabled ? access.mutate(false) : setConfirmDisable(true))}
+                  >
+                    {access.isPending && s.is_disabled && <div className="spinner" />}
+                    {s.is_disabled ? 'Turn access back on' : 'Turn off access…'}
+                  </button>
+                ) : undefined
               }
             >
-              {s.access_events.length === 0 ? (
-                <p className="small text-muted">No changes recorded yet.</p>
-              ) : (
+              {s.access_events.length > 0 && (
                 <div className="list">
                   {s.access_events.slice(0, 5).map((e) => (
                     <div className="list-item" key={e.id}>
@@ -209,10 +193,8 @@ export function SubscriberDetailPage() {
             </Card>
           )}
 
+          {s.reminders.length > 0 && (
           <Card title="Reminders sent">
-            {s.reminders.length === 0 ? (
-              <p className="small text-muted">None sent to {s.name} yet.</p>
-            ) : (
               <div className="list">
                 {s.reminders.map((r) => (
                   <div className="list-item" key={r.id}>
@@ -227,23 +209,54 @@ export function SubscriberDetailPage() {
                   </div>
                 ))}
               </div>
-            )}
           </Card>
+          )}
 
-          <Card title="Details">
-            <dl className="kv">
-              <dt>Billing</dt>
-              <dd>{OVERRIDE_LABEL[s.status_override]}</dd>
-              <dt>Contact</dt>
-              <dd>{[s.contact, s.email].filter(Boolean).join(' · ') || <span className="text-muted">Not set</span>}</dd>
-              {s.notes && (
-                <>
-                  <dt>Notes</dt>
-                  <dd style={{ whiteSpace: 'pre-wrap' }}>{s.notes}</dd>
-                </>
-              )}
-            </dl>
-            <details className="advanced">
+          {/* Contact and notes when there are any; the technical IDs stay one click away either way. */}
+          {s.contact || s.email || s.notes ? (
+            <Card title="Details">
+              <dl className="kv">
+                {(s.contact || s.email) && (
+                  <>
+                    <dt>Contact</dt>
+                    <dd>{[s.contact, s.email].filter(Boolean).join(' · ')}</dd>
+                  </>
+                )}
+                {s.notes && (
+                  <>
+                    <dt>Notes</dt>
+                    <dd style={{ whiteSpace: 'pre-wrap' }}>{s.notes}</dd>
+                  </>
+                )}
+              </dl>
+              <details className="advanced">
+                <summary>Technical</summary>
+                <dl className="kv">
+                  <dt>Jellyfin ID</dt>
+                  <dd>
+                    <code>{s.jellyfin_id}</code>
+                  </dd>
+                  {s.tracearr_user_id && (
+                    <>
+                      <dt>Tracearr ID</dt>
+                      <dd>
+                        <code>{s.tracearr_user_id}</code>
+                      </dd>
+                    </>
+                  )}
+                  {s.seerr_user_id != null && (
+                    <>
+                      <dt>Seerr ID</dt>
+                      <dd>
+                        <code>{s.seerr_user_id}</code>
+                      </dd>
+                    </>
+                  )}
+                </dl>
+              </details>
+            </Card>
+          ) : (
+            <details className="advanced advanced-standalone">
               <summary>Technical</summary>
               <dl className="kv">
                 <dt>Jellyfin ID</dt>
@@ -268,13 +281,11 @@ export function SubscriberDetailPage() {
                 )}
               </dl>
             </details>
-          </Card>
+          )}
         </div>
       </div>
 
-      {!tracearrOn && !seerrOn ? (
-        <Issue kind="not_configured" message="Watch time and requests show up here once Tracearr or Seerr is connected." />
-      ) : (
+      {(tracearrOn || seerrOn) && (
         <div className="grid grid-2">
           {tracearrOn && (
             <Card title="Watching" subtitle={u?.tracearr_user_id ? `Tracearr · ${u.tracearr_username || u.tracearr_user_id}` : undefined}>

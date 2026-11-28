@@ -412,10 +412,13 @@ class EnforcementTests(AuthenticatedTestCase):
         s.jellyfin_api_key = "k"
         s.grace_days = 2
         s.auto_disable_after_days = 0
+        s.auto_disable_started_at = timezone.now()
         s.save()
         self.plan = make_plan()
         today = timezone.localdate()
         self.late = make_sub("late", plan=self.plan, next_payment_date=today - timedelta(days=5))
+        # "late" got a reminder for this due date; "trial" (an ended exemption) never gets one.
+        ReminderLog.objects.create(subscriber=self.late, kind="overdue_1", due_date=self.late.next_payment_date, channels="discord")
         self.in_grace = make_sub("grace", plan=self.plan, next_payment_date=today - timedelta(days=1))
         self.active = make_sub("active", plan=self.plan, next_payment_date=today + timedelta(days=20))
         self.admin_late = make_sub("adminlate", plan=self.plan, next_payment_date=today - timedelta(days=30), is_admin=True)
@@ -437,12 +440,14 @@ class EnforcementTests(AuthenticatedTestCase):
         client.logout_user_everywhere.return_value = {"sessions_stopped": 1, "devices_removed": 2}
 
         result = run_enforcement()
-        self.assertEqual({d["name"] for d in result["disabled"]}, {"late", "trial"})
+        # Automatic runs only cut people who were reminded: "trial" waits for a manual decision.
+        self.assertEqual({d["name"] for d in result["disabled"]}, {"late"})
+        self.assertEqual({(h["name"], h["held"]) for h in result["held"]}, {("trial", "not_reminded")})
         self.assertEqual({e["name"] for e in result["enabled"]}, {"paidback"})
         self.assertEqual(result["errors"], [])
         client.set_user_disabled.assert_any_call("id-late", True)
-        client.set_user_disabled.assert_any_call("id-trial", True)
         client.set_user_disabled.assert_any_call("id-paidback", False)
+        self.assertNotIn(mock.call("id-trial", True), client.set_user_disabled.call_args_list)
         client.logout_user_everywhere.assert_any_call("id-late", message=self.settings_row.disable_message)
 
         self.late.refresh_from_db()
@@ -452,7 +457,7 @@ class EnforcementTests(AuthenticatedTestCase):
         self.paid_back.refresh_from_db()
         self.assertFalse(self.paid_back.is_disabled)
         self.assertFalse(self.paid_back.access_disabled_by_app)
-        for untouched in (self.in_grace, self.active, self.admin_late, self.trial_ok, self.free):
+        for untouched in (self.in_grace, self.active, self.admin_late, self.trial, self.trial_ok, self.free):
             untouched.refresh_from_db()
             self.assertFalse(untouched.is_disabled, untouched.name)
         self.manual.refresh_from_db()
@@ -462,17 +467,22 @@ class EnforcementTests(AuthenticatedTestCase):
         self.assertEqual(events.count(), 1)
         self.assertEqual((events[0].action, events[0].automatic, events[0].devices_removed), ("disabled", True, 2))
         self.assertIn("5 days overdue", events[0].reason)
-        self.assertIn("exemption ended", AccessEvent.objects.get(subscriber=self.trial).reason)
 
         # Idempotent: a second run changes nothing.
         result = run_enforcement()
         self.assertEqual((result["disabled"], result["enabled"]), ([], []))
-        self.assertEqual(AccessEvent.objects.count(), 3)
+        self.assertEqual(AccessEvent.objects.count(), 2)
+
+        # The owner can still turn off an unreminded account by hand (a confirmed manual run).
+        result = run_enforcement(force=True, only_ids={self.trial.pk})
+        self.assertEqual([d["name"] for d in result["disabled"]], ["trial"])
+        self.assertIn("exemption ended", AccessEvent.objects.get(subscriber=self.trial).reason)
 
     @mock.patch("subscriptions.services.enforcement.JellyfinClient")
     def test_dry_run_and_settings(self, client_cls):
         result = run_enforcement(dry_run=True)
-        self.assertEqual({d["name"] for d in result["disabled"]}, {"late", "trial"})
+        self.assertEqual({d["name"] for d in result["disabled"]}, {"late"})
+        self.assertEqual({d["name"] for d in run_enforcement(dry_run=True, force=True)["disabled"]}, {"late", "trial"})
         client_cls.return_value.set_user_disabled.assert_not_called()
         self.assertEqual(AccessEvent.objects.count(), 0)
 
@@ -484,7 +494,7 @@ class EnforcementTests(AuthenticatedTestCase):
         self.settings_row.auto_disable_enabled = True
         self.settings_row.auto_disable_after_days = 10  # 5 days overdue, 3 beyond grace: not yet
         self.settings_row.save()
-        result = run_enforcement(dry_run=True)
+        result = run_enforcement(dry_run=True, force=True)
         self.assertEqual({d["name"] for d in result["disabled"]}, {"trial"})
 
     @mock.patch("subscriptions.services.enforcement.JellyfinClient")
@@ -532,8 +542,42 @@ class EnforcementTests(AuthenticatedTestCase):
         data = self.client.get("/api/enforcement/").json()
         self.assertEqual(data["disable_message"], self.settings_row.disable_message)
         self.assertTrue(data["enabled"])
-        self.assertEqual({d["name"] for d in data["pending_disable"]}, {"late", "trial"})
+        self.assertTrue(data["started"])
+        self.assertEqual(data["cutoff_days"], 3)  # 2 grace days + at least 1
+        self.assertEqual({(d["name"], d["reminded"]) for d in data["pending_disable"]}, {("late", True), ("trial", False)})
         self.assertEqual({d["name"] for d in data["pending_enable"]}, {"paidback"})
+
+    def test_preview_without_jellyfin_and_start(self):
+        """Before Jellyfin is connected the page still learns who would lose access, instead of an empty all-clear."""
+        self.settings_row.jellyfin_url = ""
+        self.settings_row.auto_disable_started_at = None
+        self.settings_row.save()
+        data = self.client.get("/api/enforcement/").json()
+        self.assertFalse(data["jellyfin_configured"])
+        self.assertFalse(data["started"])
+        self.assertEqual({d["name"] for d in data["pending_disable"]}, {"late", "trial"})
+
+        res = self.client.post("/api/enforcement/", {"start_automatic": True}, format="json")
+        self.assertEqual(res.json(), {"started": True})
+        self.assertIsNotNone(AppSettings.load().auto_disable_started_at)
+
+    @mock.patch("subscriptions.services.enforcement.JellyfinClient")
+    def test_automatic_run_waits_until_started(self, client_cls):
+        self.settings_row.auto_disable_started_at = None
+        self.settings_row.save()
+        result = run_enforcement()
+        self.assertEqual(result["disabled"], [])
+        self.assertEqual({(h["name"], h["held"]) for h in result["held"]}, {("late", "not_started"), ("trial", "not_started")})
+        # Giving access back is never held.
+        self.assertEqual({e["name"] for e in result["enabled"]}, {"paidback"})
+        client_cls.return_value.set_user_disabled.assert_called_once_with("id-paidback", False)
+
+    @mock.patch("subscriptions.services.enforcement.JellyfinClient")
+    def test_reminder_for_an_older_due_date_does_not_count(self, client_cls):
+        ReminderLog.objects.filter(subscriber=self.late).update(due_date=self.late.next_payment_date - timedelta(days=30))
+        result = run_enforcement()
+        self.assertEqual(result["disabled"], [])
+        self.assertIn(("late", "not_reminded"), {(h["name"], h["held"]) for h in result["held"]})
 
 
 class JellyfinLogoutTests(TestCase):

@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { dateShort, money } from '../lib/format';
 import type { Payment } from '../lib/types';
 
-const TRASH = (
+export const TRASH_ICON = (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
     <path d="M3 6h18" />
     <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" />
@@ -55,7 +55,7 @@ export function PaymentList({
               aria-label={`Delete ${money(p.amount, p.currency)} payment${showName ? ` from ${p.subscriber_name}` : ''} on ${dateShort(p.paid_at)}`}
               title="Delete payment"
             >
-              {TRASH}
+              {TRASH_ICON}
             </button>
           </li>
         );

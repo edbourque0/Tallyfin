@@ -57,6 +57,15 @@ export function RemindersPage() {
     },
   });
 
+  const startAutomatic = useMutation({
+    mutationFn: () => api.post<{ started: boolean }>('/api/enforcement/', { start_automatic: true }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['enforcement'] });
+      toast('Automatic enforcement is on. It only turns access off after a reminder has gone out.', 'ok');
+    },
+    onError: (err: Error) => toast(err.message, 'error'),
+  });
+
   const run = useMutation({
     mutationFn: (dry_run: boolean) => api.post<RunResult>('/api/reminders/', { dry_run }),
     onSuccess: (result, dry_run) => {
@@ -95,10 +104,10 @@ export function RemindersPage() {
 
   return (
     <div className="stack">
-      {!d.enabled && <Banner kind="warn">Reminders are disabled. Enable them in <Link to="/settings">Settings</Link>.</Banner>}
+      {!d.enabled && <Banner kind="warn">Reminders are off, so nobody gets one and nobody's access turns off automatically. <Link to="/settings">Turn them on in Settings</Link>.</Banner>}
       {d.enabled && d.channels.length === 0 && (
         <Banner kind="warn">
-          No notification channel configured: reminders are computed but cannot be delivered. <Link to="/settings">Add a channel in Settings</Link>.
+          No notification channel is set up, so no reminders go out, and nobody's access turns off automatically. <Link to="/settings">Add a channel in Settings</Link>.
         </Banner>
       )}
 
@@ -128,7 +137,10 @@ export function RemindersPage() {
                 {toDisable.map((p) => (
                   <li key={p.subscriber_id}>
                     <span className="strong">{p.name}</span>
-                    <span className="small text-muted">{p.reason}</span>
+                    <span className="small text-muted">
+                      {p.reason}
+                      {p.reminded ? "" : " · hasn't had a reminder yet"}
+                    </span>
                   </li>
                 ))}
               </ul>
@@ -165,29 +177,31 @@ export function RemindersPage() {
 
       <Card
         title="Access enforcement"
-        subtitle={
-          enforcement.data
-            ? enforcement.data.enabled
-              ? `Automatic: accounts are disabled once past the grace period${enforcement.data.after_days ? ` plus ${enforcement.data.after_days} days` : ''}, or when an exemption expires`
-              : 'Automatic enforcement is off; you can still apply it manually here'
-            : ''
-        }
+        subtitle={enforcement.data ? cutoffSentence(enforcement.data) : ''}
         actions={
-          <div className="row">
-            <Link className="btn btn-sm" to="/settings">
-              Settings
-            </Link>
-            <button
-              className={`btn btn-sm ${toDisable.length ? 'btn-danger' : ''}`}
-              onClick={() => setConfirmApply(true)}
-              disabled={applyEnforcement.isPending || !enforcement.data?.jellyfin_configured || (toDisable.length === 0 && toEnable.length === 0)}
-            >
-              {applyLabel}
-              {toDisable.length + toEnable.length > 0 ? '…' : ''}
+          enforcement.data?.jellyfin_configured && toDisable.length + toEnable.length > 0 ? (
+            <button className={`btn btn-sm ${toDisable.length ? 'btn-danger' : ''}`} onClick={() => setConfirmApply(true)} disabled={applyEnforcement.isPending}>
+              {applyLabel}…
             </button>
-          </div>
+          ) : undefined
         }
       >
+        {enforcement.data && !enforcement.data.jellyfin_configured && (
+          <div style={{ marginBottom: 16 }}>
+            <Issue kind="not_configured" message="Tallyfin can't see or change anyone's Jellyfin access until Jellyfin is connected." />
+          </div>
+        )}
+        {enforcement.data?.jellyfin_configured && enforcement.data.enabled && !enforcement.data.started && (
+          <div className="hold" style={{ marginBottom: 16 }}>
+            <p>
+              <strong>Automatic enforcement is waiting for you.</strong> Check who it would affect below, then start it. Until you do, access only turns off when you
+              apply it here.
+            </p>
+            <button className="btn btn-sm" onClick={() => startAutomatic.mutate()} disabled={startAutomatic.isPending}>
+              Start automatic enforcement
+            </button>
+          </div>
+        )}
         {enforcement.data?.jellyfin_connection?.state === 'error' && (
           <div style={{ marginBottom: 16 }}>
             <Issue
@@ -209,50 +223,44 @@ export function RemindersPage() {
         ) : enforcement.error ? (
           <ErrorBanner error={enforcement.error} />
         ) : (
-          <div className="grid grid-3">
-            <div>
-              <div className="section-title">Will be turned off</div>
-              {enforcement.data!.pending_disable.length === 0 ? (
-                <div className="small text-muted">Nobody</div>
-              ) : (
-                <div className="list">
-                  {enforcement.data!.pending_disable.map((p) => (
-                    <div className="list-item" key={p.subscriber_id}>
-                      <div>
-                        <div className="primary">
-                          <Link to={`/subscribers/${p.subscriber_id}`}>{p.name}</Link>
-                        </div>
-                        <div className="secondary">{p.reason}</div>
+          <div className="stack" style={{ gap: 20 }}>
+            {/* Only the groups with someone in them; when nobody's access is about to change, one line says so. */}
+            {toDisable.length === 0 && toEnable.length === 0 ? (
+              <p className="small text-muted">
+                {enforcement.data!.jellyfin_configured ? "Nobody's access is about to change." : 'Nobody would lose access right now.'}
+              </p>
+            ) : (
+              <div className="grid grid-2">
+                {[
+                  { label: enforcement.data!.jellyfin_configured ? 'Due to be turned off' : 'Would be turned off once Jellyfin is connected', people: toDisable },
+                  { label: 'Due to be turned back on', people: toEnable },
+                ]
+                  .filter((g) => g.people.length > 0)
+                  .map((g) => (
+                    <div key={g.label}>
+                      <div className="group-label">{g.label}</div>
+                      <div className="list">
+                        {g.people.map((p) => (
+                          <div className="list-item" key={p.subscriber_id}>
+                            <div>
+                              <div className="primary">
+                                <Link to={`/subscribers/${p.subscriber_id}`}>{p.name}</Link>
+                              </div>
+                              <div className="secondary">
+                                {p.reason}
+                                {'reminded' in p && (p.reminded ? ' · reminded' : ' · not reminded yet, so only you can turn this off')}
+                              </div>
+                            </div>
+                          </div>
+                        ))}
                       </div>
                     </div>
                   ))}
-                </div>
-              )}
-            </div>
-            <div>
-              <div className="section-title">Will be turned back on</div>
-              {enforcement.data!.pending_enable.length === 0 ? (
-                <div className="small text-muted">Nobody</div>
-              ) : (
-                <div className="list">
-                  {enforcement.data!.pending_enable.map((p) => (
-                    <div className="list-item" key={p.subscriber_id}>
-                      <div>
-                        <div className="primary">
-                          <Link to={`/subscribers/${p.subscriber_id}`}>{p.name}</Link>
-                        </div>
-                        <div className="secondary">{p.reason}</div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-            <div>
-              <div className="section-title">Recent changes</div>
-              {enforcement.data!.events.length === 0 ? (
-                <div className="small text-muted">No access changes yet</div>
-              ) : (
+              </div>
+            )}
+            {enforcement.data!.events.length > 0 && (
+              <div>
+                <div className="group-label">Recent changes</div>
                 <div className="list">
                   {enforcement.data!.events.slice(0, 8).map((e) => (
                     <div className="list-item" key={e.id}>
@@ -267,8 +275,8 @@ export function RemindersPage() {
                     </div>
                   ))}
                 </div>
-              )}
-            </div>
+              </div>
+            )}
           </div>
         )}
       </Card>
@@ -280,19 +288,11 @@ export function RemindersPage() {
             <dd>{d.reminder_time} (server time)</dd>
             <dt>Before due date</dt>
             <dd>{d.days_before.length ? d.days_before.map((n) => plural(n, 'day')).join(', ') : 'No advance reminders'}</dd>
-            <dt>On the due date</dt>
-            <dd>Always</dd>
             <dt>When overdue</dt>
             <dd>{d.overdue_every_days ? `The first day, then every ${plural(d.overdue_every_days, 'day')}` : 'The first day only'}</dd>
             <dt>Sent to</dt>
             <dd>
-              {d.channels.length ? (
-                channelList(d.channels)
-              ) : (
-                <>
-                  Nowhere yet. <Link to="/settings">Add a channel</Link>
-                </>
-              )}
+              {d.channels.length ? channelList(d.channels) : <span className="text-muted">Nowhere yet</span>}
             </dd>
             <dt>Last digest</dt>
             <dd>{d.last_run_date ? dateShort(d.last_run_date) : 'Not sent yet'}</dd>
@@ -301,16 +301,20 @@ export function RemindersPage() {
 
         <Card
           title="Pending today"
-          subtitle={d.channels.length ? 'What the next digest will contain' : 'Add a notification channel in Settings to send these'}
+          subtitle="What the next digest will contain"
           actions={
-            <div className="row">
-              <button className="btn btn-sm" onClick={() => run.mutate(true)} disabled={run.isPending || d.pending.length === 0}>
-                Preview
-              </button>
-              <button className="btn btn-sm btn-primary" onClick={() => run.mutate(false)} disabled={run.isPending || d.pending.length === 0 || d.channels.length === 0}>
-                Send now
-              </button>
-            </div>
+            d.pending.length > 0 ? (
+              <div className="row">
+                <button className="btn btn-sm" onClick={() => run.mutate(true)} disabled={run.isPending}>
+                  Preview
+                </button>
+                {d.channels.length > 0 && (
+                  <button className="btn btn-sm btn-primary" onClick={() => run.mutate(false)} disabled={run.isPending}>
+                    Send now
+                  </button>
+                )}
+              </div>
+            ) : undefined
           }
         >
           {d.pending.length === 0 ? (
@@ -324,7 +328,7 @@ export function RemindersPage() {
                       <Link to={`/subscribers/${item.subscriber_id}`}>{item.name}</Link>
                     </div>
                     <div className="secondary">
-                      {item.plan} · {money(item.amount, item.currency ?? undefined)} · {reminderKind(item.kind).replace(/^Reminder: /, '')}
+                      {item.plan} · {money(item.amount, item.currency ?? undefined)} · due {daysLabel(item.days_until_due)}
                     </div>
                   </div>
                   <StatusBadge status={item.status} />
@@ -335,47 +339,9 @@ export function RemindersPage() {
         </Card>
       </div>
 
-      <Card title="Upcoming 30 days" subtitle="Everyone overdue or due within a month">
-        {d.upcoming.length === 0 ? (
-          <EmptyState title="No payments due in the next 30 days" />
-        ) : (
-          <div className="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Subscriber</th>
-                  <th>Plan</th>
-                  <th className="num">Amount</th>
-                  <th>Due</th>
-                  <th>Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                {d.upcoming.map((item) => (
-                  <tr key={item.subscriber_id}>
-                    <td>
-                      <Link to={`/subscribers/${item.subscriber_id}`}>{item.name}</Link>
-                    </td>
-                    <td>{item.plan}</td>
-                    <td className="num">{money(item.amount, item.currency ?? undefined)}</td>
-                    <td>
-                      {dateShort(item.due_date)} <span className="small text-muted">({daysLabel(item.days_until_due)})</span>
-                    </td>
-                    <td>
-                      <StatusBadge status={item.status} />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </Card>
-
+      {/* Nothing sent yet: Schedule's "Last digest" already says so. */}
+      {d.log.length > 0 && (
       <Card title="Sent log" subtitle="Last 50 reminders">
-        {d.log.length === 0 ? (
-          <EmptyState title="No reminders sent yet" />
-        ) : (
           <div className="table-wrap">
             <table>
               <thead>
@@ -402,8 +368,8 @@ export function RemindersPage() {
               </tbody>
             </table>
           </div>
-        )}
       </Card>
+      )}
 
       {preview && (
         <Modal title="Digest preview" onClose={() => setPreview(null)}>
@@ -413,6 +379,13 @@ export function RemindersPage() {
       )}
     </div>
   );
+}
+
+/** The whole rule in one sentence, so nobody has to add up grace and extra days across Settings. */
+function cutoffSentence(e: EnforcementOverview): string {
+  if (!e.enabled) return 'Automatic enforcement is off. You can still turn access off by hand here.';
+  const days = `${e.cutoff_days} day${e.cutoff_days === 1 ? '' : 's'}`;
+  return `Access turns off ${days} after a missed payment, and only once a reminder about it has gone out.`;
 }
 
 /** "Camille", "Camille and Jonathan", "Camille, Jonathan and Olivier". */

@@ -3,9 +3,10 @@ import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { api } from '../lib/api';
-import { hours, money, percent, plural, relative } from '../lib/format';
+import { hours, money, percent, plural } from '../lib/format';
 import type { Profitability, ProfitabilityRow } from '../lib/types';
-import { Banner, Card, EmptyState, ErrorBanner, Progress, Spinner, StatTile, StatusBadge, useSort, SortHeader } from '../components/ui';
+import { CurrencyNotice } from '../components/CurrencyNotice';
+import { Banner, Card, EmptyState, ErrorBanner, Progress, Spinner, StatTile, useSort, SortHeader } from '../components/ui';
 
 type View = 'paying' | 'all';
 
@@ -36,14 +37,14 @@ export function ProfitabilityPage() {
 
   return (
     <div className="stack">
+      <CurrencyNotice />
       {!hasUsage && (
         <Banner kind="info">
           Usage figures come from Tracearr. <Link to="/settings">Connect it in Settings</Link> and run a sync to compare revenue against real watch time.
         </Banner>
       )}
+      {hasUsage && (
       <div className="grid grid-kpi">
-        <StatTile label="Monthly recurring revenue" value={money(data.totals.mrr, cur)} hint={`${data.totals.paying} paying of ${data.totals.subscribers}`} />
-        {hasUsage && (
           <>
             <StatTile label="Watch time (30d)" value={hours(data.totals.hours_30d)} hint={`${plural(data.totals.plays_30d, 'play')} · ${plural(data.totals.requests_30d, 'request')}`} />
             <StatTile label="Revenue per hour watched" value={data.totals.avg_revenue_per_hour != null ? money(data.totals.avg_revenue_per_hour, cur) : '—'} hint="Monthly revenue ÷ hours watched, last 30 days" />
@@ -53,7 +54,6 @@ export function ProfitabilityPage() {
               hint={data.totals.free_hours_30d > 0 ? 'by people without a paid plan' : 'everyone watching pays'}
             />
           </>
-        )}
         {hasCost ? (
           <StatTile
             label="Monthly margin"
@@ -65,9 +65,9 @@ export function ProfitabilityPage() {
           <StatTile label="Monthly margin" value="—" hint={<Link to="/settings">Enter your electricity price and server wattage</Link>} small />
         )}
       </div>
+      )}
 
       {hasUsage && (
-      <div className="grid grid-2">
         <Card
           title={hasCost ? 'Margin per subscriber' : 'Revenue per hour watched'}
           subtitle={hasCost ? 'Monthly revenue minus the running cost allocated by share of watch time' : 'Higher = pays more for each hour they actually watch (last 30 days)'}
@@ -80,7 +80,7 @@ export function ProfitabilityPage() {
                 <BarChart data={chartRows} layout="vertical" margin={{ top: 4, right: 24, left: 8, bottom: 4 }}>
                   <CartesianGrid horizontal={false} stroke="var(--border)" />
                   <XAxis type="number" tick={{ fill: 'var(--muted-foreground)', fontSize: 11 }} axisLine={{ stroke: 'var(--border)' }} tickLine={false} tickFormatter={(v: number) => money(v, cur)} />
-                  <YAxis type="category" dataKey="name" width={110} tick={{ fill: 'var(--muted-foreground)', fontSize: 12 }} axisLine={false} tickLine={false} />
+                  <YAxis type="category" dataKey="name" width={110} tick={{ fill: 'var(--muted-foreground)', fontSize: 11 }} axisLine={false} tickLine={false} />
                   <Tooltip
                     contentStyle={{ background: 'var(--popover)', border: '1px solid var(--border)', borderRadius: 8, fontSize: 13, boxShadow: 'var(--shadow-md)', color: 'var(--popover-foreground)' }}
                     labelStyle={{ color: 'var(--muted-foreground)' }}
@@ -94,7 +94,7 @@ export function ProfitabilityPage() {
                   />
                   <Bar dataKey="value" radius={[0, 4, 4, 0]} maxBarSize={18}>
                     {chartRows.map((r) => (
-                      <Cell key={r.name} fill={hasCost && r.value < 0 ? 'var(--destructive)' : 'var(--chart-1)'} />
+                      <Cell key={r.name} fill={hasCost && r.value < 0 ? 'var(--destructive)' : 'var(--muted-foreground)'} />
                     ))}
                   </Bar>
                 </BarChart>
@@ -107,24 +107,6 @@ export function ProfitabilityPage() {
             </div>
           )}
         </Card>
-
-        <Card title="How to read this">
-          <div className="stack small text-2 prose">
-            <p>
-              <strong>Revenue per hour</strong> divides a subscriber's monthly plan value by the hours they watched in the last 30 days. A high number means they pay a lot for little usage (cheap to serve); a low number means heavy use for the price.
-            </p>
-            <p>
-              <strong>Usage share</strong> is their part of all watch time. The monthly <Link to="/settings">running cost</Link> (electricity = server watts × hours on per day × 30.44 days × price per kWh, plus any other costs) is split by that share: <strong>allocated cost</strong> = running cost × share, and <strong>margin</strong> = revenue − allocated cost. The total margin is revenue minus the whole running cost.
-            </p>
-            <p>
-              <strong>Transcode %</strong> flags users who cost CPU rather than just bandwidth. <strong>Requests</strong> are Seerr requests, a proxy for how much new content they drive you to add.
-            </p>
-            <p>
-              Users marked exempt or without a plan still appear in the “Everyone” view so you can spot heavy free usage.
-            </p>
-          </div>
-        </Card>
-      </div>
       )}
 
       <div className="row-between">
@@ -142,30 +124,25 @@ export function ProfitabilityPage() {
         <table>
           <thead>
             <tr>
-              <SortHeader<ProfitabilityRow> label="Rank" column="rank" sort={profSort} className="num" />
               <SortHeader<ProfitabilityRow> label="Subscriber" column="name" sort={profSort} />
               <th>Plan</th>
-              <SortHeader<ProfitabilityRow> label="Revenue / mo" column="monthly_revenue" sort={profSort} defaultDir="desc" className="num" />
-              <SortHeader<ProfitabilityRow> label="Paid 12m" column="paid_last_12m" sort={profSort} defaultDir="desc" className="num" />
+              <SortHeader<ProfitabilityRow> label="Per month" column="monthly_revenue" sort={profSort} defaultDir="desc" className="num" />
+              <SortHeader<ProfitabilityRow> label="Paid, last 12 months" column="paid_last_12m" sort={profSort} defaultDir="desc" className="num" />
               {hasUsage && <SortHeader<ProfitabilityRow> label="Hours 30d" column="hours_30d" sort={profSort} defaultDir="desc" className="num" />}
               {hasUsage && <SortHeader<ProfitabilityRow> label="Usage share" column="usage_share_pct" sort={profSort} defaultDir="desc" />}
-              {hasUsage && <SortHeader<ProfitabilityRow> label="Plays" column="plays_30d" sort={profSort} defaultDir="desc" className="num" />}
               {hasUsage && <SortHeader<ProfitabilityRow> label="Transcode" column="transcode_pct" sort={profSort} defaultDir="desc" className="num" />}
               {hasRequests && <SortHeader<ProfitabilityRow> label="Requests" column="requests_30d" sort={profSort} defaultDir="desc" className="num" />}
               {hasUsage && <SortHeader<ProfitabilityRow> label="Per hour" column="revenue_per_hour" sort={profSort} defaultDir="desc" className="num" />}
               {hasCost && hasUsage && <SortHeader<ProfitabilityRow> label="Margin" column="margin" sort={profSort} defaultDir="desc" className="num" />}
-              {hasUsage && <SortHeader<ProfitabilityRow> label="Last watched" column="last_watched_at" sort={profSort} defaultDir="desc" />}
             </tr>
           </thead>
           <tbody>
             {sorted.map((r) => (
               <tr key={r.subscriber_id}>
-                <td className="num text-muted">{r.rank}</td>
                 <td>
                   <div className="strong">
                     <Link to={`/subscribers/${r.subscriber_id}`}>{r.name}</Link>
                   </div>
-                  <StatusBadge status={r.status} />
                 </td>
                 <td>{r.plan ?? <span className="text-muted">—</span>}</td>
                 <td className="num">{r.is_paying ? money(r.monthly_revenue, cur) : <span className="text-muted">free</span>}</td>
@@ -179,7 +156,6 @@ export function ProfitabilityPage() {
                     </div>
                   </td>
                 )}
-                {hasUsage && <td className="num">{r.has_usage_data ? r.plays_30d : '—'}</td>}
                 {hasUsage && <td className="num">{r.has_usage_data && r.plays_30d > 0 ? percent(r.transcode_pct) : '—'}</td>}
                 {hasRequests && <td className="num">{r.requests_30d}</td>}
                 {hasUsage && (
@@ -188,12 +164,31 @@ export function ProfitabilityPage() {
                   </td>
                 )}
                 {hasCost && hasUsage && <td className={`num ${r.margin < 0 ? 'text-critical' : ''}`}>{money(r.margin, cur)}</td>}
-                {hasUsage && <td className="small text-muted">{r.last_watched_at ? relative(r.last_watched_at) : r.has_usage_data ? 'Not yet' : '—'}</td>}
               </tr>
             ))}
           </tbody>
         </table>
       </div>
+
+      {hasUsage && (
+        <details className="explain">
+          <summary>How these numbers work</summary>
+          <div className="stack small text-2 prose">
+              <p>
+                <strong>Revenue per hour</strong> divides a subscriber's monthly plan value by the hours they watched in the last 30 days. A high number means they pay a lot for little usage (cheap to serve); a low number means heavy use for the price.
+              </p>
+              <p>
+                <strong>Usage share</strong> is their part of all watch time. The monthly <Link to="/settings">running cost</Link> (electricity = server watts × hours on per day × 30.44 days × price per kWh, plus any other costs) is split by that share: <strong>allocated cost</strong> = running cost × share, and <strong>margin</strong> = revenue − allocated cost. The total margin is revenue minus the whole running cost.
+              </p>
+              <p>
+                <strong>Transcode %</strong> flags users who cost CPU rather than just bandwidth. <strong>Requests</strong> are Seerr requests, a proxy for how much new content they drive you to add.
+              </p>
+              <p>
+                Users marked exempt or without a plan still appear in the “Everyone” view so you can spot heavy free usage.
+              </p>
+            </div>
+        </details>
+      )}
     </div>
   );
 }

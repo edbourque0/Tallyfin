@@ -3,6 +3,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../lib/api';
 import { money, plural } from '../lib/format';
 import type { AppSettings, DurationUnit, Plan } from '../lib/types';
+import { PageActions } from '../components/Layout';
+import { TRASH_ICON } from '../components/PaymentList';
 import { Card, ConfirmDialog, EmptyState, ErrorBanner, Field, Modal, Spinner, useElementWidth, useToast } from '../components/ui';
 
 interface PlanForm {
@@ -28,6 +30,28 @@ function toForm(plan: Plan | null, currency: string): PlanForm {
     sort_order: String(plan?.sort_order ?? 0),
   };
 }
+
+const ICONS = {
+  edit: (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M12 20h9" />
+      <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
+    </svg>
+  ),
+  archive: (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <rect width="20" height="5" x="2" y="3" rx="1" />
+      <path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8" />
+      <path d="M10 12h4" />
+    </svg>
+  ),
+  restore: (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+      <path d="M3 3v5h5" />
+    </svg>
+  ),
+};
 
 export function PlansPage() {
   const qc = useQueryClient();
@@ -65,7 +89,7 @@ export function PlansPage() {
             ? `Archived ${plan.name}. ${plan.subscriber_count} subscriber${plan.subscriber_count === 1 ? ' keeps' : 's keep'} it; it can't be picked for anyone new.`
             : `Archived ${plan.name}.`,
           'ok',
-          { action: { label: 'Undo', onClick: () => setActive.mutate({ plan, active: true }) } },
+          { duration: 8000, action: { label: 'Undo', onClick: () => setActive.mutate({ plan, active: true }) } },
         );
     },
     onError: (err: Error) => toast(err.message, 'error'),
@@ -77,15 +101,17 @@ export function PlansPage() {
 
   return (
     <div className="stack" ref={wrapRef}>
-      <div className="row-between">
-        <p className="text-muted">A plan is a price for a period of access. Assign one to each subscriber; recording a payment extends their due date by one period.</p>
+      <PageActions>
         <button className="btn btn-primary" onClick={() => setModal({ plan: null })}>
           New plan
         </button>
-      </div>
+      </PageActions>
       {list.length === 0 ? (
         <Card>
-          <EmptyState title="No plans yet">Create your first plan, for example “Monthly – 10 USD / month” or “Yearly – 100 USD / year”.</EmptyState>
+          <EmptyState title="No plans yet">
+            A plan is a price for a period of access, like “Monthly, 10 USD / month”. Assign one to each subscriber; recording a payment extends their due date by one
+            period.
+          </EmptyState>
         </Card>
       ) : (
         <ul className={`plan-list ${narrow ? 'is-narrow' : ''}`}>
@@ -106,21 +132,21 @@ export function PlansPage() {
               </div>
               <div className="plan-count small text-muted">{plural(p.subscriber_count, 'subscriber')}</div>
               <div className="actions plan-actions">
-                <button className="btn btn-sm" onClick={() => setModal({ plan: p })} aria-label={`Edit ${p.name}`}>
-                  Edit
+                <button className="icon-btn" onClick={() => setModal({ plan: p })} aria-label={`Edit ${p.name}`} title="Edit">
+                  {ICONS.edit}
                 </button>
                 {p.is_active ? (
-                  <button className="btn btn-sm" onClick={() => setActive.mutate({ plan: p, active: false })} disabled={setActive.isPending} aria-label={`Archive ${p.name}`}>
-                    Archive
+                  <button className="icon-btn" onClick={() => setActive.mutate({ plan: p, active: false })} disabled={setActive.isPending} aria-label={`Archive ${p.name}`} title="Archive">
+                    {ICONS.archive}
                   </button>
                 ) : (
-                  <button className="btn btn-sm" onClick={() => setActive.mutate({ plan: p, active: true })} disabled={setActive.isPending} aria-label={`Restore ${p.name}`}>
-                    Restore
+                  <button className="icon-btn" onClick={() => setActive.mutate({ plan: p, active: true })} disabled={setActive.isPending} aria-label={`Restore ${p.name}`} title="Restore">
+                    {ICONS.restore}
                   </button>
                 )}
                 {!p.is_active && p.subscriber_count === 0 && (
-                  <button className="btn btn-sm btn-ghost btn-danger" onClick={() => setConfirmDelete(p)} aria-label={`Delete ${p.name}`}>
-                    Delete…
+                  <button className="icon-btn icon-btn-danger" onClick={() => setConfirmDelete(p)} aria-label={`Delete ${p.name}`} title="Delete">
+                    {TRASH_ICON}
                   </button>
                 )}
               </div>
@@ -182,7 +208,7 @@ function PlanModal({ plan, currency, onClose }: { plan: Plan | null; currency: s
   const monthly = form.price ? (Number(form.price) / days) * 30.4375 : 0;
 
   return (
-    <Modal title={plan ? `Edit plan — ${plan.name}` : 'New plan'} onClose={onClose}>
+    <Modal title={plan ? `Edit ${plan.name}` : 'New plan'} onClose={onClose}>
       <form className="stack" onSubmit={submit}>
         <ErrorBanner error={save.error} />
         <Field label="Name">
@@ -213,14 +239,9 @@ function PlanModal({ plan, currency, onClose }: { plan: Plan | null; currency: s
         <Field label="Description">
           <textarea value={form.description} onChange={(e) => set('description', e.target.value)} placeholder="What is included (streams, 4K, requests…)" />
         </Field>
-        <div className="field-row">
-          <Field label="Sort order">
-            <input type="number" value={form.sort_order} onChange={(e) => set('sort_order', e.target.value)} />
-          </Field>
-          <label className="check" style={{ alignSelf: 'end', paddingBottom: 8 }}>
-            <input type="checkbox" checked={form.is_active} onChange={(e) => set('is_active', e.target.checked)} /> Active (selectable for new subscribers)
-          </label>
-        </div>
+        <Field label="Sort order" help="Lower numbers list first.">
+          <input type="number" value={form.sort_order} onChange={(e) => set('sort_order', e.target.value)} />
+        </Field>
         <div className="form-actions">
           <button type="button" className="btn" onClick={onClose}>
             Cancel

@@ -1,4 +1,5 @@
 import React from 'react';
+import { createPortal } from 'react-dom';
 import { NavLink, useLocation } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../lib/api';
@@ -147,7 +148,7 @@ export function SyncButton() {
     >
       {running ? <div className="spinner" /> : ICONS.sync}
       <span className="btn-label">{running ? 'Syncing…' : 'Sync now'}</span>
-      {!running && failing.length > 0 && <span className="sync-warn" aria-hidden />}
+      {!running && <span className={`sync-led ${failing.length ? 'is-bad' : status.data?.last_sync_at ? 'is-ok' : ''}`} aria-hidden />}
     </button>
   );
 }
@@ -197,7 +198,6 @@ function MoreSheet({
           <Avatar name={username ?? '?'} />
           <div className="who">
             <div className="name">{username ?? '—'}</div>
-            <div className="sub">Administrator</div>
           </div>
         </div>
         <div className="sheet-actions">
@@ -215,7 +215,16 @@ function MoreSheet({
   );
 }
 
+/** Where a page puts its own primary action, beside its title (e.g. "New plan"). */
+const PageActionsSlot = React.createContext<HTMLElement | null>(null);
+
+export function PageActions({ children }: { children: React.ReactNode }) {
+  const slot = React.useContext(PageActionsSlot);
+  return slot ? createPortal(children, slot) : null;
+}
+
 export function Layout({ username, onLogout, children }: { username: string | null; onLogout: () => void; children: React.ReactNode }) {
+  const [actionsSlot, setActionsSlot] = React.useState<HTMLDivElement | null>(null);
   const location = useLocation();
   const { theme, toggle } = useTheme();
   const base = '/' + (location.pathname.split('/')[1] ?? '');
@@ -240,7 +249,7 @@ export function Layout({ username, onLogout, children }: { username: string | nu
       <aside className="sidebar">
         <div className="brand">
           <div className="brand-logo">
-            <Logo size={30} />
+            <Logo size={36} />
           </div>
           <div>
             <div className="brand-name">
@@ -248,9 +257,6 @@ export function Layout({ username, onLogout, children }: { username: string | nu
             </div>
             <div className="brand-sub">Subscriptions for Jellyfin</div>
           </div>
-        </div>
-        <div className="nav-section">
-          <span className="caps-label">Manage</span>
         </div>
         {NAV.map((item) => (
           <NavLink key={item.to} to={item.to} end={item.end} className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
@@ -262,7 +268,6 @@ export function Layout({ username, onLogout, children }: { username: string | nu
           <Avatar name={username ?? '?'} />
           <div className="who">
             <div className="name">{username ?? '—'}</div>
-            <div className="sub">Administrator</div>
           </div>
           <button
             className="icon-btn"
@@ -280,7 +285,7 @@ export function Layout({ username, onLogout, children }: { username: string | nu
       <div className="main">
         <header className="topbar">
           <NavLink to="/" className={`topbar-logo ${isDetail ? 'mark-only' : ''}`} aria-label="Tallyfin home">
-            <Logo size={26} />
+            <Logo size={28} />
             <Wordmark className="topbar-word" />
           </NavLink>
           <nav aria-label="Breadcrumb" className={`crumb ${isDetail ? '' : 'topbar-section'}`}>
@@ -292,10 +297,8 @@ export function Layout({ username, onLogout, children }: { username: string | nu
                 / {detailName ?? 'Subscriber'}
               </>
             ) : (
-              <>
-                <span className="crumb-root">Tallyfin / </span>
-                {section}
-              </>
+              // The page title below already names the section; the bar keeps it for screen readers only.
+              <span className="sr-only">{section}</span>
             )}
           </nav>
           <div className="topbar-actions">
@@ -303,8 +306,13 @@ export function Layout({ username, onLogout, children }: { username: string | nu
           </div>
         </header>
         <main className="content">
-          {!isDetail && <h1 className="page-title">{title}</h1>}
-          {children}
+          {!isDetail && (
+            <div className="page-head">
+              <h1 className="page-title">{title}</h1>
+              <div className="page-actions" ref={setActionsSlot} />
+            </div>
+          )}
+          <PageActionsSlot.Provider value={actionsSlot}>{children}</PageActionsSlot.Provider>
         </main>
       </div>
 

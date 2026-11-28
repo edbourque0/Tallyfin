@@ -3,10 +3,6 @@ import { useCallback, useEffect, useState } from 'react';
 export type Theme = 'light' | 'dark';
 const KEY = 'tallyfin-theme';
 
-function systemTheme(): Theme {
-  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-}
-
 function storedTheme(): Theme | null {
   try {
     const v = localStorage.getItem(KEY);
@@ -19,23 +15,14 @@ function storedTheme(): Theme | null {
 function apply(theme: Theme) {
   document.documentElement.dataset.theme = theme;
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute('content', theme === 'dark' ? '#1c1a19' : '#fcfbf9');
+  if (meta) meta.setAttribute('content', theme === 'dark' ? '#0d1014' : '#f5f7f9');
 }
 
-/** Follows prefers-color-scheme until the person pins a theme; ⌘⇧L / Ctrl⇧L toggles. */
+/** Dark is Protocol's home theme: Tallyfin opens dark until the person pins light; ⌘⇧L / Ctrl⇧L toggles. */
 export function useTheme() {
-  const [theme, setTheme] = useState<Theme>(() => storedTheme() ?? systemTheme());
+  const [theme, setTheme] = useState<Theme>(() => storedTheme() ?? 'dark');
 
   useEffect(() => apply(theme), [theme]);
-
-  useEffect(() => {
-    const mq = window.matchMedia('(prefers-color-scheme: dark)');
-    const onChange = () => {
-      if (!storedTheme()) setTheme(systemTheme());
-    };
-    mq.addEventListener('change', onChange);
-    return () => mq.removeEventListener('change', onChange);
-  }, []);
 
   const toggle = useCallback(() => {
     setTheme((t) => {

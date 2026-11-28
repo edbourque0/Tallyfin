@@ -115,6 +115,7 @@ class SubscriberSerializer(serializers.ModelSerializer):
     monthly_revenue = serializers.SerializerMethodField()
     avatar_url = serializers.SerializerMethodField()
     is_paying = serializers.BooleanField(read_only=True)
+    last_payment_method = serializers.SerializerMethodField()
 
     class Meta:
         model = Subscriber
@@ -148,6 +149,7 @@ class SubscriberSerializer(serializers.ModelSerializer):
             "days_until_due",
             "monthly_revenue",
             "is_paying",
+            "last_payment_method",
             "created_at",
             "updated_at",
         ]
@@ -165,6 +167,12 @@ class SubscriberSerializer(serializers.ModelSerializer):
             "created_at",
             "updated_at",
         ]
+
+    def get_last_payment_method(self, sub: Subscriber) -> str:
+        if hasattr(sub, "last_payment_method"):
+            return sub.last_payment_method or ""
+        last = sub.payments.exclude(method="").order_by("-paid_at", "-id").values_list("method", flat=True).first()
+        return last or ""
 
     def _status(self, sub: Subscriber):
         cache = self.context.setdefault("_status_cache", {})

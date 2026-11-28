@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { api } from '../lib/api';
 import { dateShort, daysLabel, money, monthLabel, relative } from '../lib/format';
 import type { Dashboard, Subscriber } from '../lib/types';
 import { PaymentModal } from '../components/SubscriberModals';
-import { Logo } from '../components/Logo';
+import { CurrencyNotice } from '../components/CurrencyNotice';
 import { Avatar, Banner, Card, EmptyState, ErrorBanner, Issue, Spinner, StatTile, StatusBadge } from '../components/ui';
 
 const TOOLTIP_STYLE = {
@@ -30,9 +30,11 @@ export function DashboardPage() {
   // Start the chart at the first month with a payment (keeping at least 4 months), not 9 empty ones.
   const firstPaid = d.revenue_by_month.findIndex((m) => m.amount > 0);
   const startAt = firstPaid < 0 ? 0 : Math.max(0, Math.min(firstPaid, d.revenue_by_month.length - 4));
-  const chartData = d.revenue_by_month.slice(startAt).map((m) => ({ ...m, label: monthLabel(m.month) }));
+  const chartData = d.revenue_by_month.slice(startAt).map((m, i, all) => ({ ...m, label: i === all.length - 1 ? 'So far' : monthLabel(m.month) }));
   const overdue = d.attention.filter((s) => s.status === 'overdue' || s.status === 'expired');
   const dueSoon = d.attention.filter((s) => s.status === 'due_soon');
+  // One period's price per overdue person: what you'd collect if everyone behind paid today.
+  const owedNow = overdue.filter((s) => s.status === 'overdue').reduce((sum, s) => sum + Number(s.plan?.price ?? 0), 0);
   const nextUp = d.upcoming.find((u) => u.days_until_due >= 0);
   // Sync failures not already explained by the Now playing card (Jellyfin down shows there).
   const syncProblems = Object.entries(d.last_sync?.result ?? {})
@@ -44,6 +46,7 @@ export function DashboardPage() {
 
   return (
     <div className="stack dash">
+      <CurrencyNotice />
       {!d.configured.jellyfin && (
         <Banner kind="info">
           Jellyfin is not connected yet. <Link to="/settings">Open Settings</Link> to add your server URL and API key, then run a sync to import your users.
@@ -51,28 +54,31 @@ export function DashboardPage() {
       )}
       {d.configured.jellyfin && d.configured.notifications.length === 0 && (
         <Banner kind="warn">
-          No notification channel is configured, so due-date reminders only show here. <Link to="/settings">Add Discord, ntfy, Telegram, email…</Link>
+          No notification channel is set up, so reminders only show here and nobody's access turns off automatically.{' '}
+          <Link to="/settings">Add Discord, ntfy, Telegram, email…</Link>
         </Banner>
       )}
 
       <div className="grid grid-kpi dash-kpis">
-        <StatTile label="Paying subscribers" value={d.counts.paying} hint={`${d.counts.total} Jellyfin users`} />
-        <StatTile label="Monthly recurring revenue" value={money(d.mrr, cur)} hint={`${money(d.collected_this_month, cur)} collected so far in ${new Date().toLocaleString(undefined, { month: 'long' })}`} />
         <StatTile
-          label="Overdue"
-          value={(d.counts.overdue ?? 0) + (d.counts.expired ?? 0)}
-          hint={d.counts.expired ? `${d.counts.expired} expired exemption${d.counts.expired === 1 ? '' : 's'}` : d.counts.overdue ? 'needs follow-up' : 'all caught up'}
-          hintKind={d.counts.overdue || d.counts.expired ? 'critical' : 'good'}
+          label="Owed now"
+          value={money(owedNow, cur)}
+          hint={overdue.length ? `${overdue.length} ${overdue.length === 1 ? 'person' : 'people'} overdue` : 'Nobody is overdue'}
+          hintKind={overdue.length ? 'critical' : 'good'}
         />
-        <StatTile label="Due soon" value={d.counts.due_soon ?? 0} hint="within the due-soon window" />
+        <StatTile label="Monthly revenue" value={money(d.mrr, cur)} hint={`from ${d.counts.paying} paying, of ${d.counts.total} Jellyfin users`} />
         <StatTile label="Without a plan" value={d.counts.unassigned ?? 0} hint={`${d.counts.exempt ?? 0} exempt`} />
       </div>
 
       <div className="grid grid-2">
-        <Card className="dash-attention" title="Needs attention" subtitle="Overdue and upcoming payments" actions={<Link className="btn btn-sm" to="/reminders">Reminders</Link>}>
+        <Card className="dash-attention" title="Needs attention" subtitle="Overdue and upcoming payments">
           {d.attention.length === 0 ? (
             <div className="paid-up">
-              <Logo size={44} />
+              <span className="paid-up-mark" aria-hidden>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M20 6 9 17l-5-5" />
+                </svg>
+              </span>
               <div>
                 <div className="paid-up-title">Everyone's paid up.</div>
                 <div className="small text-muted">
@@ -93,12 +99,12 @@ export function DashboardPage() {
                     </div>
                     <div className="secondary">
                       {s.status === 'expired'
-                        ? `exemption ended ${dateShort(s.exempt_until)}${s.is_disabled ? ' · access disabled' : ''}`
-                        : `${s.plan?.name} · ${money(s.plan?.price, s.plan?.currency ?? cur)} · due ${dateShort(s.next_payment_date)}${s.is_disabled ? ' · access disabled' : ''}`}
+                        ? `exemption ended ${dateShort(s.exempt_until)}${s.is_disabled ? ' · access off' : ''}`
+                        : `${s.plan?.name} · ${money(s.plan?.price, s.plan?.currency ?? cur)}${s.is_disabled ? ' · access off' : ''}`}
                     </div>
                   </div>
                   <div className="attn-status">
-                    <span className="small text-muted">{s.status === 'expired' ? '' : s.status === 'due_soon' ? `due ${daysLabel(s.days_until_due)}` : `due ${daysLabel(s.days_until_due)}`}</span>
+                    {s.status !== 'expired' && <span className="small text-muted">due {daysLabel(s.days_until_due)}</span>}
                     <StatusBadge status={s.status} />
                   </div>
                   <div className="attn-action">
@@ -122,28 +128,25 @@ export function DashboardPage() {
                 <XAxis dataKey="label" tick={{ fill: 'var(--muted-foreground)', fontSize: 11 }} axisLine={{ stroke: 'var(--border)' }} tickLine={false} />
                 <YAxis tick={{ fill: 'var(--muted-foreground)', fontSize: 11 }} axisLine={false} tickLine={false} width={axisWidth} tickFormatter={axisLabel} />
                 <Tooltip {...TOOLTIP_STYLE} cursor={{ fill: 'var(--accent)', fillOpacity: 0.6 }} formatter={(value) => [money(Number(value), cur), 'Collected']} />
-                <Bar dataKey="amount" fill="var(--chart-1)" radius={[4, 4, 0, 0]} maxBarSize={28} />
+                {/* Past months muted; the month in progress in full ink and named "so far". Signal stays LED-sized, never a fill. */}
+                <Bar dataKey="amount" radius={[4, 4, 0, 0]} maxBarSize={28}>
+                  {chartData.map((m, i) => (
+                    <Cell key={m.month} fill={i === chartData.length - 1 ? 'var(--foreground)' : 'var(--muted-foreground)'} fillOpacity={i === chartData.length - 1 ? 1 : 0.55} />
+                  ))}
+                </Bar>
               </BarChart>
             </ResponsiveContainer>
-          </div>
-          <div className="row-between small text-muted" style={{ marginTop: 8 }}>
-            <span>Last 30 days: {money(d.collected_last_30d, cur)}</span>
-            <Link to="/payments">All payments</Link>
           </div>
         </Card>
       </div>
 
       <div className="grid grid-2">
+        {/* Not connected yet: the banner at the top already says so; no second "not set up" card. */}
+        {d.now_playing.kind !== 'not_configured' && (
         <Card
           className="dash-playing"
           title="Now playing"
-          subtitle={
-            d.now_playing.ok
-              ? `${d.now_playing.streams.length} active stream${d.now_playing.streams.length === 1 ? '' : 's'}`
-              : d.now_playing.kind === 'not_configured'
-                ? 'Live from Jellyfin'
-                : 'Unavailable right now'
-          }
+          subtitle={d.now_playing.ok ? `${d.now_playing.streams.length} active stream${d.now_playing.streams.length === 1 ? '' : 's'}` : 'Unavailable right now'}
         >
           {!d.now_playing.ok ? (
             <Issue
@@ -179,6 +182,7 @@ export function DashboardPage() {
             </div>
           )}
         </Card>
+        )}
 
         <Card className="dash-recent" title="Recent payments" actions={<Link className="btn btn-sm" to="/payments">Ledger</Link>}>
           {d.recent_payments.length === 0 ? (
@@ -205,14 +209,17 @@ export function DashboardPage() {
         </Card>
       </div>
 
-      <div className="dash-footer stack" style={{ gap: 8 }}>
-        <div className="small text-muted">
-          {d.last_sync ? `Last sync ${relative(d.last_sync.finished_at ?? d.last_sync.started_at)}${syncProblems.length ? ', with problems:' : '.'}` : 'Never synced yet.'}
+      {/* A clean sync is the Sync button's light; only a failed one earns space on the page. */}
+      {syncProblems.length > 0 && (
+        <div className="dash-footer stack" style={{ gap: 8 }}>
+          <div className="small text-muted">
+            Last sync {relative(d.last_sync!.finished_at ?? d.last_sync!.started_at)} had problems:
+          </div>
+          {syncProblems.map(([name, r]) => (
+            <Issue key={name} compact message={r.error ?? `The ${name} sync failed.`} kind={r.kind} detail={r.detail} />
+          ))}
         </div>
-        {syncProblems.map(([name, r]) => (
-          <Issue key={name} compact message={r.error ?? `The ${name} sync failed.`} kind={r.kind} detail={r.detail} />
-        ))}
-      </div>
+      )}
 
       {paying && <PaymentModal subscriber={paying} currency={cur} onClose={() => setPaying(null)} />}
     </div>

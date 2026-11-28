@@ -1,33 +1,30 @@
-import { useId } from 'react';
-
-/** Tallyfin mark: a jellyfish whose tentacles are a tally of five. Colours follow the theme's ribbon. */
+/**
+ * The Protocol mark: a lowercase p cut from the wordmark's grotesque (15° spur, flat-cut descender)
+ * with a signal LED in its counter. The letter is the ground's foreground, the LED is always signal.
+ * At 32px and below it uses the small cut: a bigger counter and LED so the light still reads.
+ */
 export function Logo({ size = 32, className }: { size?: number; className?: string }) {
-  // Unique per instance: a shared id breaks when the first copy sits in a display:none subtree (the sidebar on phones).
-  const gid = `tallyfin-gradient-${useId().replace(/:/g, '')}`;
+  const small = size <= 32;
   return (
-    <svg viewBox="0 0 128 128" width={size} height={size} className={className} aria-hidden="true" focusable="false">
-      <defs>
-        <linearGradient id={gid} gradientUnits="userSpaceOnUse" x1="22" y1="18" x2="106" y2="118">
-          <stop offset="0" style={{ stopColor: 'var(--logo-from)' }} />
-          <stop offset="1" style={{ stopColor: 'var(--logo-to)' }} />
-        </linearGradient>
-      </defs>
-      <path
-        d="M22 66 C22 36 41 18 64 18 C87 18 106 36 106 66 C98 72 90 72 84 68 C78 73 70 73 64 68 C58 73 50 73 44 68 C38 72 30 72 22 66 Z"
-        fill={`url(#${gid})`}
-      />
-      <g stroke={`url(#${gid})`} strokeWidth="8" strokeLinecap="round" fill="none">
-        <path d="M40 78 V112" />
-        <path d="M56 78 V116" />
-        <path d="M72 78 V116" />
-        <path d="M88 78 V112" />
-        <path d="M30 108 L98 86" />
+    <svg viewBox="0 0 256 256" width={size} height={size} className={className} aria-hidden="true" focusable="false">
+      <g transform="translate(-10 -12)">
+        <path d="M60 63.6 L96 54 V232 H60 Z" fill="var(--foreground)" />
+        <path
+          fillRule="evenodd"
+          d={
+            small
+              ? 'M84 118 a66 70 0 1 0 132 0 a66 70 0 1 0 -132 0 Z M116 118 a36 46 0 1 0 72 0 a36 46 0 1 0 -72 0 Z'
+              : 'M84 118 a66 70 0 1 0 132 0 a66 70 0 1 0 -132 0 Z M120 118 a32 40 0 1 0 64 0 a32 40 0 1 0 -64 0 Z'
+          }
+          fill="var(--foreground)"
+        />
+        <circle cx="152" cy="118" r={small ? 24 : 16} fill="var(--signal)" />
       </g>
     </svg>
   );
 }
 
-/** Wordmark: "Tallyfin" in Geist 600 followed by a ribbon square dot. */
+/** Wordmark: the app's name in Bricolage Grotesque 600 at -0.04em, lowercased by CSS (screen readers still read "Tallyfin"). */
 export function Wordmark({ className }: { className?: string }) {
   return <span className={`wordmark ${className ?? ''}`}>Tallyfin</span>;
 }

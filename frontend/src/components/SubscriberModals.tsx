@@ -60,7 +60,7 @@ export function SubscriptionModal({ subscriber, plans, onClose }: { subscriber: 
   const selectedPlan = plans.find((p) => String(p.id) === planId);
 
   return (
-    <Modal title={`Subscription — ${subscriber.name}`} onClose={onClose}>
+    <Modal title={`${subscriber.name}'s subscription`} onClose={onClose}>
       <form className="stack" onSubmit={submit}>
         <ErrorBanner error={save.error} />
         <Field label="Plan" help={selectedPlan ? `${money(selectedPlan.price, selectedPlan.currency)} every ${selectedPlan.duration_label} (≈ ${money(selectedPlan.monthly_price, selectedPlan.currency)}/month)` : 'No plan: the user is not billed.'}>
@@ -92,7 +92,7 @@ export function SubscriptionModal({ subscriber, plans, onClose }: { subscriber: 
           </select>
         </Field>
         {override === 'exempt' && (
-          <Field label="Exempt until" help="Leave blank for permanent free access. After this date the exemption counts as expired and, with enforcement on, the Jellyfin account is disabled.">
+          <Field label="Exempt until" help="Leave blank for permanent free access. After this date the exemption has ended, and you can turn their Jellyfin access off from the Reminders page.">
             <input type="date" value={exemptUntil} onChange={(e) => setExemptUntil(e.target.value)} />
           </Field>
         )}
@@ -143,7 +143,8 @@ export function PaymentModal({ subscriber, currency, onClose }: { subscriber: Su
   const [amount, setAmount] = useState(plan ? String(plan.price) : '');
   const [paidAt, setPaidAt] = useState(todayStr);
   const [periodStart, setPeriodStart] = useState(defaultStart);
-  const [method, setMethod] = useState(() => rememberedMethod(subscriber.id));
+  // Most people pay the same way every time: start from how they paid last (stored with the payments, so every device agrees).
+  const [method, setMethod] = useState(subscriber.last_payment_method ?? '');
   const [note, setNote] = useState('');
   const [advance, setAdvance] = useState(true);
 
@@ -159,9 +160,22 @@ export function PaymentModal({ subscriber, currency, onClose }: { subscriber: Su
         advance_due_date: advance,
       }),
     onSuccess: (data) => {
-      rememberMethod(subscriber.id, method);
       invalidateSubscriberData(qc, subscriber.id);
-      toast(`Payment recorded. Next due ${dateShort(data.subscriber.next_payment_date)}.${data.access_restored ? ' Jellyfin access restored.' : ''}`, 'ok');
+      // Undo deletes the payment, which also puts their due date back where it was.
+      const undo = async () => {
+        try {
+          await api.del(`/api/payments/${data.payment.id}/`);
+          await invalidateSubscriberData(qc, subscriber.id);
+          toast(`Removed that payment from ${subscriber.name}. Their due date is back where it was.`, 'info');
+        } catch (err) {
+          toast(`Couldn't undo the payment. ${err instanceof Error ? err.message : ''}`.trim(), 'error');
+        }
+      };
+      toast(
+        `Payment recorded. ${subscriber.name} is next due ${dateShort(data.subscriber.next_payment_date)}.${data.access_restored ? ' Their Jellyfin access is back on.' : ''}`,
+        'ok',
+        { duration: 8000, action: { label: 'Undo', onClick: () => void undo() } },
+      );
       if (data.access_error) toast(`Payment recorded, but their Jellyfin access is still off. ${data.access_error}`, 'error');
       onClose();
     },
@@ -187,7 +201,7 @@ export function PaymentModal({ subscriber, currency, onClose }: { subscriber: Su
     );
 
   return (
-    <Modal title={`Record payment — ${subscriber.name}`} onClose={onClose}>
+    <Modal title={`Record a payment from ${subscriber.name}`} onClose={onClose}>
       <form
         className="stack"
         onSubmit={(e) => {
@@ -249,25 +263,4 @@ export function PaymentModal({ subscriber, currency, onClose }: { subscriber: Su
   );
 }
 
-const METHODS = ['e-Transfer', 'Cash', 'PayPal', 'Bank transfer', 'Crypto'];
-const METHOD_KEY = 'tallyfin-payment-method';
-
-/** Most people pay the same way every time: start from what this subscriber used last. */
-function rememberedMethod(subscriberId: number): string {
-  try {
-    const all = JSON.parse(localStorage.getItem(METHOD_KEY) ?? '{}') as Record<string, string>;
-    return all[String(subscriberId)] ?? '';
-  } catch {
-    return '';
-  }
-}
-
-function rememberMethod(subscriberId: number, method: string) {
-  try {
-    const all = JSON.parse(localStorage.getItem(METHOD_KEY) ?? '{}') as Record<string, string>;
-    if (method) all[String(subscriberId)] = method;
-    localStorage.setItem(METHOD_KEY, JSON.stringify(all));
-  } catch {
-    /* storage unavailable: nothing to remember */
-  }
-}
+const METHODS = ['Interac', 'Cash', 'PayPal', 'Bank transfer', 'Crypto'];

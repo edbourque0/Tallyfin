@@ -9,7 +9,7 @@ from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth import get_user_model
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
-from django.db.models import Count, Sum
+from django.db.models import Count, OuterRef, Subquery, Sum
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
@@ -262,7 +262,9 @@ class PlanViewSet(viewsets.ModelViewSet):
 
 
 def _subscriber_queryset(include_removed: bool = False):
-    qs = Subscriber.objects.select_related("plan", "usage")
+    # How they paid last time, so the payment form can start there on any device.
+    last_method = Payment.objects.filter(subscriber=OuterRef("pk")).exclude(method="").order_by("-paid_at", "-id").values("method")[:1]
+    qs = Subscriber.objects.select_related("plan", "usage").annotate(last_payment_method=Subquery(last_method))
     if not include_removed:
         qs = qs.filter(removed_from_jellyfin=False)
     return qs
@@ -609,23 +611,32 @@ class EnforcementView(APIView):
 
     def get(self, request):
         settings = AppSettings.load()
-        pending_disable, pending_enable = ([], []) if not settings.jellyfin_configured else enforcement.plan_actions(settings)
+        # Computed from billing alone, so the page can say who *would* lose access even before Jellyfin is connected.
+        pending_disable, pending_enable = enforcement.plan_actions(settings)
         return Response(
             {
                 "enabled": settings.auto_disable_enabled,
+                "started": settings.auto_disable_started_at is not None,
                 "after_days": settings.auto_disable_after_days,
                 "grace_days": settings.grace_days,
+                "cutoff_days": enforcement.days_until_cutoff(settings),
+                "channels_configured": bool(configured_channels(settings)),
                 "reenable_on_payment": settings.auto_reenable_on_payment,
                 "disable_message": settings.disable_message,
                 "jellyfin_configured": settings.jellyfin_configured,
                 "jellyfin_connection": connection_states(settings)["jellyfin"],
-                "pending_disable": [{"subscriber_id": s.pk, "name": s.name, "reason": r} for s, r in pending_disable],
+                "pending_disable": [
+                    {"subscriber_id": s.pk, "name": s.name, "reason": r, "reminded": reminded} for s, r, reminded in pending_disable
+                ],
                 "pending_enable": [{"subscriber_id": s.pk, "name": s.name, "reason": r} for s, r in pending_enable],
                 "events": AccessEventSerializer(AccessEvent.objects.select_related("subscriber")[:50], many=True).data,
             }
         )
 
     def post(self, request):
+        if request.data.get("start_automatic"):
+            enforcement.start_automatic(AppSettings.load())
+            return Response({"started": True})
         dry_run = bool(request.data.get("dry_run"))
         raw_ids = request.data.get("subscriber_ids")
         only_ids = None

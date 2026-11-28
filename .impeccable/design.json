@@ -1,0 +1,726 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-28T20:00:00.000Z",
+  "title": "Design System: Tallyfin",
+  "extensions": {
+    "upstream": {
+      "name": "Protocol",
+      "url": "https://claude.ai/artifact/WqZA2Gv7mMRCyK2QDQ1Hpf",
+      "note": "Token names and values are Protocol verbatim (frontend/src/tokens.css). Dark is the default theme; light redefines the same names under [data-theme=\"light\"]."
+    },
+    "colorMeta": {
+      "background": {
+        "role": "neutral",
+        "displayName": "Rack Ink",
+        "canonical": "oklch(0.17 0.01 255)",
+        "lightTheme": "oklch(0.975 0.003 255)",
+        "tonalRamp": [
+          "oklch(0.150 0.003 255)",
+          "oklch(0.264 0.006 255)",
+          "oklch(0.379 0.007 255)",
+          "oklch(0.493 0.009 255)",
+          "oklch(0.607 0.010 255)",
+          "oklch(0.721 0.009 255)",
+          "oklch(0.836 0.007 255)",
+          "oklch(0.950 0.005 255)"
+        ]
+      },
+      "sidebar": {
+        "role": "neutral",
+        "displayName": "Sidebar Ink",
+        "canonical": "oklch(0.19 0.01 255)",
+        "lightTheme": "oklch(0.96 0.004 255)",
+        "tonalRamp": [
+          "oklch(0.150 0.003 255)",
+          "oklch(0.264 0.006 255)",
+          "oklch(0.379 0.007 255)",
+          "oklch(0.493 0.009 255)",
+          "oklch(0.607 0.010 255)",
+          "oklch(0.721 0.009 255)",
+          "oklch(0.836 0.007 255)",
+          "oklch(0.950 0.005 255)"
+        ]
+      },
+      "card": {
+        "role": "neutral",
+        "displayName": "Chassis Grey",
+        "canonical": "oklch(0.215 0.012 255)",
+        "lightTheme": "oklch(1 0 0)",
+        "tonalRamp": [
+          "oklch(0.150 0.004 255)",
+          "oklch(0.264 0.007 255)",
+          "oklch(0.379 0.009 255)",
+          "oklch(0.493 0.011 255)",
+          "oklch(0.607 0.012 255)",
+          "oklch(0.721 0.010 255)",
+          "oklch(0.836 0.009 255)",
+          "oklch(0.950 0.007 255)"
+        ]
+      },
+      "popover": {
+        "role": "neutral",
+        "displayName": "Popover Grey",
+        "canonical": "oklch(0.24 0.013 255)",
+        "lightTheme": "oklch(1 0 0)",
+        "tonalRamp": [
+          "oklch(0.150 0.004 255)",
+          "oklch(0.264 0.007 255)",
+          "oklch(0.379 0.010 255)",
+          "oklch(0.493 0.012 255)",
+          "oklch(0.607 0.013 255)",
+          "oklch(0.721 0.011 255)",
+          "oklch(0.836 0.009 255)",
+          "oklch(0.950 0.007 255)"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Muted Grey",
+        "canonical": "oklch(0.245 0.012 255)",
+        "lightTheme": "oklch(0.955 0.004 255)",
+        "tonalRamp": [
+          "oklch(0.150 0.004 255)",
+          "oklch(0.264 0.007 255)",
+          "oklch(0.379 0.009 255)",
+          "oklch(0.493 0.011 255)",
+          "oklch(0.607 0.012 255)",
+          "oklch(0.721 0.010 255)",
+          "oklch(0.836 0.009 255)",
+          "oklch(0.950 0.007 255)"
+        ]
+      },
+      "secondary": {
+        "role": "neutral",
+        "displayName": "Secondary Grey",
+        "canonical": "oklch(0.26 0.012 255)",
+        "lightTheme": "oklch(0.95 0.004 255)",
+        "tonalRamp": [
+          "oklch(0.150 0.004 255)",
+          "oklch(0.264 0.007 255)",
+          "oklch(0.379 0.009 255)",
+          "oklch(0.493 0.011 255)",
+          "oklch(0.607 0.012 255)",
+          "oklch(0.721 0.010 255)",
+          "oklch(0.836 0.009 255)",
+          "oklch(0.950 0.007 255)"
+        ]
+      },
+      "accent": {
+        "role": "neutral",
+        "displayName": "Accent Grey",
+        "canonical": "oklch(0.28 0.013 255)",
+        "lightTheme": "oklch(0.935 0.006 255)",
+        "tonalRamp": [
+          "oklch(0.150 0.004 255)",
+          "oklch(0.264 0.007 255)",
+          "oklch(0.379 0.010 255)",
+          "oklch(0.493 0.012 255)",
+          "oklch(0.607 0.013 255)",
+          "oklch(0.721 0.011 255)",
+          "oklch(0.836 0.009 255)",
+          "oklch(0.950 0.007 255)"
+        ]
+      },
+      "border": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "oklch(0.3 0.014 255)",
+        "lightTheme": "oklch(0.9 0.006 255)",
+        "tonalRamp": [
+          "oklch(0.150 0.004 255)",
+          "oklch(0.264 0.008 255)",
+          "oklch(0.379 0.010 255)",
+          "oklch(0.493 0.012 255)",
+          "oklch(0.607 0.014 255)",
+          "oklch(0.721 0.012 255)",
+          "oklch(0.836 0.010 255)",
+          "oklch(0.950 0.008 255)"
+        ]
+      },
+      "input": {
+        "role": "neutral",
+        "displayName": "Control Edge",
+        "canonical": "oklch(0.5 0.015 255)",
+        "lightTheme": "oklch(0.64 0.012 255)",
+        "tonalRamp": [
+          "oklch(0.150 0.005 255)",
+          "oklch(0.264 0.009 255)",
+          "oklch(0.379 0.011 255)",
+          "oklch(0.493 0.013 255)",
+          "oklch(0.607 0.015 255)",
+          "oklch(0.721 0.013 255)",
+          "oklch(0.836 0.011 255)",
+          "oklch(0.950 0.008 255)"
+        ]
+      },
+      "muted-foreground": {
+        "role": "neutral",
+        "displayName": "Quiet Text",
+        "canonical": "oklch(0.69 0.018 255)",
+        "lightTheme": "oklch(0.47 0.017 255)",
+        "tonalRamp": [
+          "oklch(0.150 0.006 255)",
+          "oklch(0.264 0.010 255)",
+          "oklch(0.379 0.013 255)",
+          "oklch(0.493 0.016 255)",
+          "oklch(0.607 0.018 255)",
+          "oklch(0.721 0.016 255)",
+          "oklch(0.836 0.013 255)",
+          "oklch(0.950 0.010 255)"
+        ]
+      },
+      "foreground": {
+        "role": "neutral",
+        "displayName": "Foreground Ink",
+        "canonical": "oklch(0.94 0.006 255)",
+        "lightTheme": "oklch(0.19 0.012 255)",
+        "tonalRamp": [
+          "oklch(0.150 0.002 255)",
+          "oklch(0.264 0.003 255)",
+          "oklch(0.379 0.004 255)",
+          "oklch(0.493 0.005 255)",
+          "oklch(0.607 0.006 255)",
+          "oklch(0.721 0.005 255)",
+          "oklch(0.836 0.004 255)",
+          "oklch(0.950 0.003 255)"
+        ]
+      },
+      "primary": {
+        "role": "primary",
+        "displayName": "Ink",
+        "canonical": "oklch(0.94 0.006 255)",
+        "lightTheme": "oklch(0.2 0.012 255)",
+        "tonalRamp": [
+          "oklch(0.150 0.002 255)",
+          "oklch(0.264 0.003 255)",
+          "oklch(0.379 0.004 255)",
+          "oklch(0.493 0.005 255)",
+          "oklch(0.607 0.006 255)",
+          "oklch(0.721 0.005 255)",
+          "oklch(0.836 0.004 255)",
+          "oklch(0.950 0.003 255)"
+        ]
+      },
+      "primary-foreground": {
+        "role": "primary",
+        "displayName": "Ink Ground",
+        "canonical": "oklch(0.19 0.012 255)",
+        "lightTheme": "oklch(0.985 0.002 255)",
+        "tonalRamp": [
+          "oklch(0.150 0.004 255)",
+          "oklch(0.264 0.007 255)",
+          "oklch(0.379 0.009 255)",
+          "oklch(0.493 0.011 255)",
+          "oklch(0.607 0.012 255)",
+          "oklch(0.721 0.010 255)",
+          "oklch(0.836 0.009 255)",
+          "oklch(0.950 0.007 255)"
+        ]
+      },
+      "signal": {
+        "role": "secondary",
+        "displayName": "Signal Green",
+        "canonical": "oklch(0.8 0.15 160)",
+        "lightTheme": "oklch(0.52 0.12 160)",
+        "tonalRamp": [
+          "oklch(0.150 0.047 160)",
+          "oklch(0.264 0.086 160)",
+          "oklch(0.379 0.112 160)",
+          "oklch(0.493 0.133 160)",
+          "oklch(0.607 0.149 160)",
+          "oklch(0.721 0.131 160)",
+          "oklch(0.836 0.109 160)",
+          "oklch(0.950 0.082 160)"
+        ]
+      },
+      "signal-soft": {
+        "role": "secondary",
+        "displayName": "Signal Soft",
+        "canonical": "oklch(0.3 0.06 160)",
+        "lightTheme": "oklch(0.95 0.035 160)",
+        "tonalRamp": [
+          "oklch(0.150 0.019 160)",
+          "oklch(0.264 0.034 160)",
+          "oklch(0.379 0.045 160)",
+          "oklch(0.493 0.053 160)",
+          "oklch(0.607 0.060 160)",
+          "oklch(0.721 0.052 160)",
+          "oklch(0.836 0.044 160)",
+          "oklch(0.950 0.033 160)"
+        ]
+      },
+      "success": {
+        "role": "tertiary",
+        "displayName": "Status Green",
+        "canonical": "oklch(0.78 0.14 160)",
+        "lightTheme": "oklch(0.5 0.11 160)",
+        "tonalRamp": [
+          "oklch(0.150 0.044 160)",
+          "oklch(0.264 0.080 160)",
+          "oklch(0.379 0.104 160)",
+          "oklch(0.493 0.124 160)",
+          "oklch(0.607 0.139 160)",
+          "oklch(0.721 0.122 160)",
+          "oklch(0.836 0.102 160)",
+          "oklch(0.950 0.077 160)"
+        ]
+      },
+      "warning": {
+        "role": "tertiary",
+        "displayName": "Amber",
+        "canonical": "oklch(0.82 0.14 80)",
+        "lightTheme": "oklch(0.53 0.11 70)",
+        "tonalRamp": [
+          "oklch(0.150 0.044 80)",
+          "oklch(0.264 0.080 80)",
+          "oklch(0.379 0.104 80)",
+          "oklch(0.493 0.124 80)",
+          "oklch(0.607 0.139 80)",
+          "oklch(0.721 0.122 80)",
+          "oklch(0.836 0.102 80)",
+          "oklch(0.950 0.077 80)"
+        ]
+      },
+      "destructive": {
+        "role": "tertiary",
+        "displayName": "Alarm Red",
+        "canonical": "oklch(0.68 0.19 22)",
+        "lightTheme": "oklch(0.55 0.2 25)",
+        "tonalRamp": [
+          "oklch(0.150 0.060 22)",
+          "oklch(0.264 0.109 22)",
+          "oklch(0.379 0.142 22)",
+          "oklch(0.493 0.168 22)",
+          "oklch(0.607 0.189 22)",
+          "oklch(0.721 0.165 22)",
+          "oklch(0.836 0.138 22)",
+          "oklch(0.950 0.104 22)"
+        ]
+      },
+      "destructive-foreground": {
+        "role": "tertiary",
+        "displayName": "Alarm Red Ground",
+        "canonical": "oklch(0.2 0.03 25)",
+        "lightTheme": "oklch(1 0 0)",
+        "tonalRamp": [
+          "oklch(0.150 0.009 25)",
+          "oklch(0.264 0.017 25)",
+          "oklch(0.379 0.022 25)",
+          "oklch(0.493 0.027 25)",
+          "oklch(0.607 0.030 25)",
+          "oklch(0.721 0.026 25)",
+          "oklch(0.836 0.022 25)",
+          "oklch(0.950 0.016 25)"
+        ]
+      },
+      "chart-2": {
+        "role": "tertiary",
+        "displayName": "Sync Blue",
+        "canonical": "oklch(0.7 0.14 255)",
+        "lightTheme": "oklch(0.55 0.14 255)",
+        "tonalRamp": [
+          "oklch(0.150 0.044 255)",
+          "oklch(0.264 0.080 255)",
+          "oklch(0.379 0.104 255)",
+          "oklch(0.493 0.124 255)",
+          "oklch(0.607 0.139 255)",
+          "oklch(0.721 0.122 255)",
+          "oklch(0.836 0.102 255)",
+          "oklch(0.950 0.077 255)"
+        ]
+      },
+      "tag-amber": {
+        "role": "tertiary",
+        "displayName": "Amber Tag",
+        "canonical": "oklch(0.32 0.05 70)",
+        "lightTheme": "oklch(0.94 0.05 80)",
+        "tonalRamp": [
+          "oklch(0.150 0.016 70)",
+          "oklch(0.264 0.029 70)",
+          "oklch(0.379 0.037 70)",
+          "oklch(0.493 0.044 70)",
+          "oklch(0.607 0.050 70)",
+          "oklch(0.721 0.044 70)",
+          "oklch(0.836 0.036 70)",
+          "oklch(0.950 0.027 70)"
+        ]
+      },
+      "tag-amber-foreground": {
+        "role": "tertiary",
+        "displayName": "Amber Tag Ink",
+        "canonical": "oklch(0.87 0.09 80)",
+        "lightTheme": "oklch(0.43 0.09 60)",
+        "tonalRamp": [
+          "oklch(0.150 0.028 80)",
+          "oklch(0.264 0.052 80)",
+          "oklch(0.379 0.067 80)",
+          "oklch(0.493 0.080 80)",
+          "oklch(0.607 0.089 80)",
+          "oklch(0.721 0.078 80)",
+          "oklch(0.836 0.065 80)",
+          "oklch(0.950 0.049 80)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Page title, one per route (30/36 under 900px)."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Subscriber name on the detail page (28/34 under 720px)."
+      },
+      "kpi": {
+        "displayName": "KPI",
+        "purpose": "Stat values in tabular figures (22/28 on phones; 20/28 small step)."
+      },
+      "wordmark": {
+        "displayName": "Wordmark",
+        "purpose": "Lowercase \"tallyfin\" beside the mark, lowercased by CSS."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Bricolage card headings, modal titles and long-page section headings, sentence case."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "All UI and table text; a stated rule (Settings cut-off sentence) is body in foreground at 70ch with its number in 600."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Stat labels, table headers and in-card group labels: 13px/500 Quiet Text, sentence case. Never uppercase. Below 12px only chart ticks, tab-bar labels and the Filters count."
+      },
+      "mono": {
+        "displayName": "Mono",
+        "purpose": "URLs, keys, hostnames, inline code, technical error detail."
+      }
+    },
+    "shadows": [
+      {
+        "name": "shadow-xs",
+        "value": "0 1px 2px 0 rgb(0 0 0 / 0.3)",
+        "light": "0 1px 2px 0 rgb(28 25 23 / 0.05)",
+        "purpose": "Default buttons, inputs, active segmented tab."
+      },
+      {
+        "name": "shadow-sm",
+        "value": "0 1px 3px 0 rgb(0 0 0 / 0.4)",
+        "light": "0 1px 3px 0 rgb(28 25 23 / 0.08), 0 1px 2px -1px rgb(28 25 23 / 0.08)",
+        "purpose": "Cards, tables, lists, save bar at rest."
+      },
+      {
+        "name": "shadow-md",
+        "value": "0 6px 16px -4px rgb(0 0 0 / 0.5)",
+        "light": "0 6px 16px -4px rgb(28 25 23 / 0.12), 0 2px 4px -2px rgb(28 25 23 / 0.06)",
+        "purpose": "Toasts, Filters popover, chart tooltips, auth card, dirty save bar."
+      },
+      {
+        "name": "shadow-lg",
+        "value": "0 20px 40px -12px rgb(0 0 0 / 0.6)",
+        "light": "0 20px 40px -12px rgb(28 25 23 / 0.22)",
+        "purpose": "Modals and bottom sheets."
+      },
+      {
+        "name": "focus-ring",
+        "value": "outline: 2px solid var(--ring); outline-offset: 2px",
+        "purpose": "Every focusable element; ring is signal. Never removed."
+      }
+    ],
+    "motion": [
+      {
+        "name": "state-change",
+        "value": "120ms",
+        "purpose": "Colour, background and border transitions on buttons, nav rows, table rows, inputs."
+      },
+      {
+        "name": "disclosure-turn",
+        "value": "transform 120ms; chevron rotate(90deg) when open",
+        "purpose": "Drawn chevron on every details summary."
+      },
+      {
+        "name": "pop",
+        "value": "150ms ease-out; from translateY(4px) scale(0.98), opacity 0",
+        "purpose": "Modals and toasts entering."
+      },
+      {
+        "name": "sheet-up",
+        "value": "220ms cubic-bezier(0.16, 1, 0.3, 1); from translateY(24px), opacity 0",
+        "purpose": "Bottom sheets and phone modals rising."
+      },
+      {
+        "name": "spin",
+        "value": "0.8s linear infinite",
+        "purpose": "Loading spinner; moving arc in chart-2."
+      },
+      {
+        "name": "toast-countdown",
+        "value": "4000ms default, 7000ms error, 8000ms undo; paused on hover or focus",
+        "purpose": "How long a toast stays; Undo windows never run out mid-reach."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "transition: none; animation: none",
+        "purpose": "All motion stops under prefers-reduced-motion."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "phone-kpi",
+        "value": "600px"
+      },
+      {
+        "name": "sheet-modal",
+        "value": "640px"
+      },
+      {
+        "name": "compact",
+        "value": "720px"
+      },
+      {
+        "name": "shell",
+        "value": "900px"
+      },
+      {
+        "name": "dash-stack",
+        "value": "1079px"
+      },
+      {
+        "name": "detail-stack",
+        "value": "1100px"
+      },
+      {
+        "name": "touch",
+        "value": "(pointer: coarse)"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Default Button",
+      "kind": "button",
+      "refersTo": "button-default",
+      "description": "Secondary actions; ground fill with a Control Edge stroke.",
+      "html": "<button class=\"ds-btn\">Export</button>",
+      "css": ".ds-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:36px;padding:0 16px;border:1px solid var(--input);background:var(--background);color:var(--foreground);box-shadow:var(--shadow-xs);border-radius:var(--radius-md,8px);font-family:var(--font-sans, \"Instrument Sans Variable\", ui-sans-serif, system-ui, sans-serif);font-size:14px;font-weight:500;cursor:pointer;transition:background-color 120ms,border-color 120ms,color 120ms} .ds-btn:hover{background:var(--accent)} .ds-btn:focus-visible{outline:2px solid var(--ring);outline-offset:2px}"
+    },
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The main action in a view, in ink (Payment, Save).",
+      "html": "<button class=\"ds-btn-primary\">Record payment</button>",
+      "css": ".ds-btn-primary{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:36px;padding:0 16px;border:1px solid var(--input);background:var(--background);color:var(--foreground);box-shadow:var(--shadow-xs);border-radius:var(--radius-md,8px);font-family:var(--font-sans, \"Instrument Sans Variable\", ui-sans-serif, system-ui, sans-serif);font-size:14px;font-weight:500;cursor:pointer;transition:background-color 120ms,border-color 120ms,color 120ms;background:var(--primary);border-color:transparent;color:var(--primary-foreground);box-shadow:none} .ds-btn-primary:hover{background:color-mix(in oklch,var(--primary) 88%,var(--background))} .ds-btn-primary:focus-visible{outline:2px solid var(--ring);outline-offset:2px}"
+    },
+    {
+      "name": "Ghost Button",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "Quiet secondary action; no fill until hover.",
+      "html": "<button class=\"ds-btn-ghost\">Edit</button>",
+      "css": ".ds-btn-ghost{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:36px;padding:0 16px;border:1px solid var(--input);background:var(--background);color:var(--foreground);box-shadow:var(--shadow-xs);border-radius:var(--radius-md,8px);font-family:var(--font-sans, \"Instrument Sans Variable\", ui-sans-serif, system-ui, sans-serif);font-size:14px;font-weight:500;cursor:pointer;transition:background-color 120ms,border-color 120ms,color 120ms;background:transparent;border-color:transparent;box-shadow:none} .ds-btn-ghost:hover{background:var(--accent)} .ds-btn-ghost:focus-visible{outline:2px solid var(--ring);outline-offset:2px}"
+    },
+    {
+      "name": "Destructive Button",
+      "kind": "button",
+      "refersTo": "button-destructive",
+      "description": "Final confirm of an irreversible action.",
+      "html": "<button class=\"ds-btn-destructive\">Delete plan</button>",
+      "css": ".ds-btn-destructive{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:36px;padding:0 16px;border:1px solid var(--input);background:var(--background);color:var(--foreground);box-shadow:var(--shadow-xs);border-radius:var(--radius-md,8px);font-family:var(--font-sans, \"Instrument Sans Variable\", ui-sans-serif, system-ui, sans-serif);font-size:14px;font-weight:500;cursor:pointer;transition:background-color 120ms,border-color 120ms,color 120ms;background:var(--destructive);border-color:transparent;color:var(--destructive-foreground);box-shadow:none} .ds-btn-destructive:hover{background:color-mix(in oklch,var(--destructive) 88%,var(--foreground))} .ds-btn-destructive:focus-visible{outline:2px solid var(--ring);outline-offset:2px}"
+    },
+    {
+      "name": "Text Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Field with label above; URL fields set in mono; signal caret and focus ring.",
+      "html": "<label class=\"ds-field\">Jellyfin URL<input class=\"ds-input\" type=\"url\" placeholder=\"https://jellyfin.local\"></label>",
+      "css": ".ds-field{display:flex;flex-direction:column;gap:6px;font-family:var(--font-sans, \"Instrument Sans Variable\", ui-sans-serif, system-ui, sans-serif);font-size:14px;line-height:20px;font-weight:500;color:var(--foreground)} .ds-input{font-family:var(--font-mono, \"JetBrains Mono Variable\", ui-monospace, monospace);font-size:13px;font-weight:400;color:var(--foreground);background:var(--background);caret-color:var(--signal);border:1px solid var(--input);border-radius:var(--radius-md,8px);height:36px;padding:0 12px;box-shadow:var(--shadow-xs);transition:border-color 120ms} .ds-input::placeholder{color:var(--muted-foreground)} .ds-input:focus-visible{outline:2px solid var(--ring);outline-offset:2px}"
+    },
+    {
+      "name": "Status Badge",
+      "kind": "chip",
+      "refersTo": "badge",
+      "description": "Neutral chip, LED dot, and the word; the LED colour carries the state.",
+      "html": "<span class=\"ds-row\"><span class=\"ds-badge\"><span class=\"ds-dot\" style=\"background:var(--success)\"></span>Paid up</span><span class=\"ds-badge\"><span class=\"ds-dot\" style=\"background:var(--warning)\"></span>Due soon</span><span class=\"ds-badge ds-badge-overdue\"><span class=\"ds-dot\" style=\"background:var(--destructive)\"></span>Overdue</span><span class=\"ds-badge\"><span class=\"ds-dot\" style=\"background:var(--chart-2)\"></span>Exempt</span><span class=\"ds-badge\"><span class=\"ds-dot ds-dot-hollow\"></span>Paused</span></span>",
+      "css": ".ds-row{display:flex;gap:8px;flex-wrap:wrap} .ds-badge{display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 8px;border-radius:var(--radius-sm,6px);font-family:var(--font-sans, \"Instrument Sans Variable\", ui-sans-serif, system-ui, sans-serif);font-size:12px;line-height:20px;font-weight:500;white-space:nowrap;background:var(--secondary);color:var(--foreground);border:1px solid var(--border)} .ds-dot{width:7px;height:7px;border-radius:9999px;flex:none} .ds-dot-hollow{background:transparent;box-shadow:inset 0 0 0 1.5px var(--muted-foreground)} .ds-badge-overdue{color:var(--destructive);border-color:color-mix(in oklch,var(--destructive) 40%,var(--border))}"
+    },
+    {
+      "name": "KPI Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Chassis-grey card, hairline plus sm shadow, 13px sentence-case label, Bricolage KPI value in tabular figures.",
+      "html": "<div class=\"ds-card\"><div class=\"ds-stat-label\">Owed now</div><div class=\"ds-stat-value\">$48.00</div><div class=\"ds-stat-hint ds-critical\">3 people overdue</div></div>",
+      "css": ".ds-card{background:var(--card);color:var(--foreground);border:1px solid var(--border);border-radius:var(--radius-lg,10px);box-shadow:var(--shadow-sm);padding:20px 24px;display:flex;flex-direction:column;gap:4px;font-family:var(--font-sans, \"Instrument Sans Variable\", ui-sans-serif, system-ui, sans-serif)} .ds-stat-label{font-size:13px;line-height:18px;font-weight:500;color:var(--muted-foreground)} .ds-stat-value{font-family:var(--font-display, \"Bricolage Grotesque Variable\", ui-sans-serif, sans-serif);font-size:30px;line-height:36px;font-weight:600;letter-spacing:-0.03em;font-variant-numeric:tabular-nums} .ds-stat-hint{font-size:12px;line-height:16px;color:var(--muted-foreground)} .ds-critical{color:var(--destructive)}"
+    },
+    {
+      "name": "Sidebar Nav",
+      "kind": "nav",
+      "refersTo": "nav-link-active",
+      "description": "32px rows; the current page gets accent fill and a 3px signal marker.",
+      "html": "<nav class=\"ds-nav\"><a class=\"ds-nav-link is-active\" href=\"#\" aria-current=\"page\"><svg viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 10.5 12 3l9 7.5\"/><path d=\"M5 9.5V21h14V9.5\"/></svg>Dashboard</a><a class=\"ds-nav-link\" href=\"#\"><svg viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\"/><circle cx=\"9\" cy=\"7\" r=\"4\"/><path d=\"M22 21v-2a4 4 0 0 0-3-3.87\"/><path d=\"M16 3.13a4 4 0 0 1 0 7.75\"/></svg>Subscribers</a></nav>",
+      "css": ".ds-nav{display:flex;flex-direction:column;gap:1px;padding:8px 8px 8px 12px;background:var(--sidebar);width:240px} .ds-nav-link{position:relative;display:flex;align-items:center;gap:8px;height:32px;padding:0 8px;border-radius:var(--radius-sm,6px);color:var(--foreground);font-family:var(--font-sans, \"Instrument Sans Variable\", ui-sans-serif, system-ui, sans-serif);font-size:14px;text-decoration:none;transition:background-color 120ms} .ds-nav-link svg{color:var(--muted-foreground);flex:none} .ds-nav-link:hover{background:var(--sidebar-accent,var(--accent))} .ds-nav-link.is-active{background:var(--sidebar-accent,var(--accent));font-weight:500} .ds-nav-link.is-active::before{content:\"\";position:absolute;top:8px;bottom:8px;left:-8px;width:3px;border-radius:0 2px 2px 0;background:var(--signal)} .ds-nav-link:focus-visible{outline:2px solid var(--ring);outline-offset:2px}"
+    },
+    {
+      "name": "Segmented Tabs",
+      "kind": "custom",
+      "refersTo": "pill-tabs",
+      "description": "Filter switch: muted track; the active tab lifts to ground.",
+      "html": "<div class=\"ds-tabs\"><button class=\"ds-tab is-active\">All</button><button class=\"ds-tab\">Overdue</button><button class=\"ds-tab\">Due soon</button></div>",
+      "css": ".ds-tabs{display:inline-flex;gap:2px;background:var(--muted);border-radius:var(--radius-lg,10px);padding:3px} .ds-tab{height:28px;border:1px solid transparent;background:transparent;color:var(--muted-foreground);padding:0 12px;border-radius:var(--radius-md,8px);font-family:var(--font-sans, \"Instrument Sans Variable\", ui-sans-serif, system-ui, sans-serif);font-size:13px;font-weight:500;cursor:pointer;transition:color 120ms} .ds-tab:hover{color:var(--foreground)} .ds-tab.is-active{background:var(--background);border-color:var(--border);color:var(--foreground);box-shadow:var(--shadow-xs)} .ds-tab:focus-visible{outline:2px solid var(--ring);outline-offset:2px}"
+    },
+    {
+      "name": "Sync Button",
+      "kind": "button",
+      "refersTo": "button-sm",
+      "description": "Top-bar Sync with a status LED: signal after a clean sync, red after a failure, unlit ring before the first.",
+      "html": "<span class=\"ds-row\"><button class=\"ds-sync\"><svg viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M21 12a9 9 0 0 1-15 6.7L3 16\"/><path d=\"M3 12a9 9 0 0 1 15-6.7L21 8\"/><path d=\"M21 3v5h-5\"/><path d=\"M3 21v-5h5\"/></svg>Sync<span class=\"ds-led is-ok\"></span></button><button class=\"ds-sync\"><svg viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M21 12a9 9 0 0 1-15 6.7L3 16\"/><path d=\"M3 12a9 9 0 0 1 15-6.7L21 8\"/><path d=\"M21 3v5h-5\"/><path d=\"M3 21v-5h5\"/></svg>Sync<span class=\"ds-led is-bad\"></span></button><button class=\"ds-sync\"><svg viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M21 12a9 9 0 0 1-15 6.7L3 16\"/><path d=\"M3 12a9 9 0 0 1 15-6.7L21 8\"/><path d=\"M21 3v5h-5\"/><path d=\"M3 21v-5h5\"/></svg>Sync<span class=\"ds-led\"></span></button></span>",
+      "css": ".ds-row{display:flex;gap:8px} .ds-sync{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:36px;padding:0 16px;border:1px solid var(--input);background:var(--background);color:var(--foreground);box-shadow:var(--shadow-xs);border-radius:var(--radius-md,8px);font-family:var(--font-sans, \"Instrument Sans Variable\", ui-sans-serif, system-ui, sans-serif);font-size:14px;font-weight:500;cursor:pointer;transition:background-color 120ms,border-color 120ms,color 120ms;height:32px;padding:0 12px;gap:6px;font-size:13px} .ds-sync:hover{background:var(--accent)} .ds-sync:focus-visible{outline:2px solid var(--ring);outline-offset:2px} .ds-led{width:7px;height:7px;border-radius:9999px;margin-left:2px;flex:none;background:transparent;box-shadow:inset 0 0 0 1.5px var(--input)} .ds-led.is-ok{background:var(--signal);box-shadow:none} .ds-led.is-bad{background:var(--destructive);box-shadow:none}"
+    },
+    {
+      "name": "Disclosure",
+      "kind": "custom",
+      "refersTo": "disclosure",
+      "description": "Folded explainer: Quiet Text summary with a drawn lucide chevron that turns open; no browser triangle.",
+      "html": "<details class=\"ds-explain\"><summary>How these numbers work</summary><p class=\"ds-prose\">Revenue per hour divides a subscriber's monthly plan value by the hours they watched in the last 30 days.</p></details>",
+      "css": ".ds-explain{border-top:1px solid var(--border);padding-top:12px;font-family:var(--font-sans, \"Instrument Sans Variable\", ui-sans-serif, system-ui, sans-serif);font-size:14px;line-height:20px;color:var(--foreground)} .ds-explain>summary{list-style:none;display:inline-flex;align-items:center;gap:6px;cursor:pointer;color:var(--muted-foreground);font-weight:500;padding:4px 0;border-radius:var(--radius-sm,6px)} .ds-explain>summary::-webkit-details-marker{display:none} .ds-explain>summary::before{content:\"\";width:14px;height:14px;flex:none;background:currentColor;transition:transform 120ms;-webkit-mask:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 18 6-6-6-6'/%3E%3C/svg%3E\") center/contain no-repeat;mask:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 18 6-6-6-6'/%3E%3C/svg%3E\") center/contain no-repeat} .ds-explain[open]>summary::before{transform:rotate(90deg)} .ds-explain>summary:hover{color:var(--foreground)} .ds-explain>summary:focus-visible{outline:2px solid var(--ring);outline-offset:2px} .ds-prose{margin:8px 0 0;max-width:60ch;font-size:12px;line-height:16px;color:var(--muted-foreground);text-wrap:pretty}"
+    },
+    {
+      "name": "Hold Panel",
+      "kind": "custom",
+      "refersTo": "hold-panel",
+      "description": "The one surface waiting on the person: Signal Soft fill, a sentence, and its single action as a small default button.",
+      "html": "<div class=\"ds-hold\"><p><strong>Automatic enforcement is waiting for you.</strong> Check who it would affect below, then start it. Until you do, access only turns off when you apply it here.</p><button class=\"ds-btn-sm\">Start automatic enforcement</button></div>",
+      "css": ".ds-hold{display:flex;align-items:center;justify-content:space-between;gap:8px 16px;flex-wrap:wrap;padding:12px 16px;border-radius:var(--radius-lg,10px);background:var(--signal-soft);color:var(--foreground);font-family:var(--font-sans, \"Instrument Sans Variable\", ui-sans-serif, system-ui, sans-serif);font-size:14px;line-height:20px} .ds-hold p{margin:0;max-width:60ch} .ds-hold strong{font-weight:600} .ds-btn-sm{display:inline-flex;align-items:center;height:32px;padding:0 12px;border:1px solid var(--input);background:var(--background);color:var(--foreground);box-shadow:var(--shadow-xs);border-radius:var(--radius-md,8px);font:inherit;font-size:13px;font-weight:500;cursor:pointer;white-space:nowrap;transition:background-color 120ms} .ds-btn-sm:hover{background:var(--accent)} .ds-btn-sm:focus-visible{outline:2px solid var(--ring);outline-offset:2px}"
+    },
+    {
+      "name": "Filters Popover",
+      "kind": "custom",
+      "refersTo": "filters-panel",
+      "description": "One default Filters button with an ink count pill; the panel is a popover-grey card that closes on outside click or Escape.",
+      "html": "<details class=\"ds-filters\" open><summary class=\"ds-fbtn\">Filters<span class=\"ds-count\">2</span></summary><div class=\"ds-fpanel\"><label class=\"ds-ffield\">Plan<select class=\"ds-fselect\"><option>Any plan</option></select></label><label class=\"ds-ffield\">Status<select class=\"ds-fselect\"><option>Overdue</option></select></label></div></details>",
+      "css": ".ds-filters{position:relative;display:inline-block;font-family:var(--font-sans, \"Instrument Sans Variable\", ui-sans-serif, system-ui, sans-serif);padding-bottom:150px} .ds-fbtn{list-style:none;display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 16px;border:1px solid var(--input);background:var(--background);color:var(--foreground);box-shadow:var(--shadow-xs);border-radius:var(--radius-md,8px);font-size:14px;font-weight:500;cursor:pointer;transition:background-color 120ms} .ds-fbtn::-webkit-details-marker{display:none} .ds-fbtn:hover{background:var(--accent)} .ds-fbtn:focus-visible{outline:2px solid var(--ring);outline-offset:2px} .ds-count{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;margin-left:2px;border-radius:9999px;background:var(--primary);color:var(--primary-foreground);font-size:11px;font-weight:600} .ds-fpanel{position:absolute;left:0;top:calc(36px + 6px);z-index:10;width:280px;display:flex;flex-direction:column;gap:14px;padding:14px 16px;background:var(--popover);color:var(--foreground);border:1px solid var(--border);border-radius:var(--radius-lg,10px);box-shadow:var(--shadow-md)} .ds-ffield{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:500} .ds-fselect{font:inherit;font-weight:400;height:36px;padding:0 12px;border:1px solid var(--input);border-radius:var(--radius-md,8px);background:var(--background);color:var(--foreground)} .ds-fselect:focus-visible{outline:2px solid var(--ring);outline-offset:2px}"
+    }
+  ],
+  "narrative": {
+    "northStar": "One Unit on the Rack",
+    "overview": "Tallyfin is one app on the Protocol homelab rack. The chrome is rack ink and chassis grey, quiet enough that the people and the amounts they owe are the loudest thing on screen. Colour is spent the way a rack unit spends it: one green status LED, lit only on what is live, current, or waiting on you, and never larger than a light. Everything else is ink, grey, and a hairline border.\n\nDensity is operational, not editorial: 14px body on 20px lines, 32px nav rows, 36px controls, tables with tabular figures. The one moment of size is the page title in Bricolage Grotesque; below it, Bricolage at 18px names each card and section, and past that hierarchy comes from weight and grey steps, not scale. Nothing is set in small capitals; every label is sentence case. Each page says a thing once: no tile restating a list beside it, no nag repeated per card, no empty card standing in for absent data. Dark is home: the app opens dark unless the person has pinned light, and the light theme is a faithful mirror, not the reference.\n\nThis world replaced Tallyfin's earlier warm-paper, serif-titled, violet-ribbon look. None of that vocabulary (paper tones, Newsreader or Geist, the violet ribbon) belongs here.",
+    "keyCharacteristics": [
+      "Rack-ink background stepping up in small cool-grey increments (hue 255) for sidebar, card, popover, muted and accent surfaces.",
+      "Ink primary: the primary button is the foreground colour, not a hue.",
+      "One signal green, used like an LED: focus ring, the dot in the mark, the current-page marker, the phone's active tab icon, a clean sync, the caret. Its dimmed partner, Signal Soft, tints only the all-clear disc and the one panel that is waiting on you. It never fills a chart.",
+      "Status shown as a neutral chip with a coloured LED dot and the word.",
+      "Instrument Sans for UI, Bricolage Grotesque for display, JetBrains Mono for machine data.",
+      "Hairline borders on every surface; shadows sit underneath, never instead.",
+      "Sentence case throughout; no uppercase labels anywhere.",
+      "Say it once: setup nags live in one page banner, explainers fold away, empty sections disappear."
+    ],
+    "rules": [
+      {
+        "name": "The LED Rule",
+        "body": "Signal green lights only what is live, current, or awaiting the person, and only at LED size: focus ring, the mark's dot, the current-page marker, the active tab icon, a clean sync, the caret, the all-clear check, the unsaved save bar's edge. It is never a fill, a chart or progress bar, a background, a button colour, or text. If a green thing on screen is not one of those, it should be `success` or grey.",
+        "section": "colors"
+      },
+      {
+        "name": "The Waiting Glow Rule",
+        "body": "Signal Soft is the only signal that may cover an area, and only on a surface that is waiting on the person: the all-clear disc and the enforcement hold panel. At most one such panel per page, carrying its one action as a default button (never green, never ink-on-green). Any other tinted panel is a banner in its status hue.",
+        "section": "colors"
+      },
+      {
+        "name": "The Ink Primary Rule",
+        "body": "The primary action is ink on ground (`primary` on `primary-foreground`). No hue ever stands in for \"this is the main button\".",
+        "section": "colors"
+      },
+      {
+        "name": "The Ink Is Now Rule",
+        "body": "In a chart, \"current\" is told by ink, not colour: the month in progress is a full-ink bar labelled \"So far\", every other mark is Quiet Text. Data never borrows the signal.",
+        "section": "colors"
+      },
+      {
+        "name": "The Hue Plus Shape Rule",
+        "body": "Status is told apart by hue and by a second cue (the word in a badge, the icon in a banner), never by tint strength alone.",
+        "section": "colors"
+      },
+      {
+        "name": "The Display Is A Name Rule",
+        "body": "Bricolage appears only on things that name or count: page title, card and section headings, modal title, person, KPI, wordmark, the all-clear line. Controls, labels, tables and body copy are always Instrument Sans.",
+        "section": "typography"
+      },
+      {
+        "name": "The No Small Caps Rule",
+        "body": "No label is uppercase or letterspaced. A label is 13px/500 Quiet Text in sentence case; a heading is Bricolage 18px. There is no third tier between them.",
+        "section": "typography"
+      },
+      {
+        "name": "The Machine Data Rule",
+        "body": "Anything a person would copy into a config (URL, key, hostname, ID) is set in JetBrains Mono, never in prose type.",
+        "section": "typography"
+      },
+      {
+        "name": "The Tabular Money Rule",
+        "body": "Amounts and counts use tabular figures (`font-variant-numeric: tabular-nums`) and right-align in tables.",
+        "section": "typography"
+      },
+      {
+        "name": "The Say It Once Rule",
+        "body": "A page states each fact in one place. No metric tile repeats a count the page already lists (the dashboard's tiles are \"Owed now\", \"Monthly revenue\" and \"Without a plan\"; \"Owed now\" gives the sum owed, never a second count of the people \"Needs attention\" lists; the payments ledger sums in one line, not tiles). A card carries no footer that restates its subtitle. A missing setup is one banner at the top of the page, never also a nag inside each card. A page title is never repeated by a breadcrumb.",
+        "section": "layout"
+      },
+      {
+        "name": "The Absent Is Hidden Rule",
+        "body": "A card or log section with nothing to show is not rendered: no \"none yet\" placeholder, no \"not set up\" card (Now playing disappears when Jellyfin is not connected; empty enforcement groups and an empty change log are left out). An empty state appears only where the person expects a list and can act on it, and that is where an explainer may live.",
+        "section": "layout"
+      },
+      {
+        "name": "The Folded Explainer Rule",
+        "body": "How-it-works prose sits behind a closed disclosure (\"How these numbers work\") or inside an empty state, never open above the data.",
+        "section": "layout"
+      },
+      {
+        "name": "The Progressive Disclosure Rule",
+        "body": "Optional configuration opens one at a time: channels in use show their form; the rest wait behind one small \"Add a channel\" button each, not a stack of empty forms.",
+        "section": "layout"
+      },
+      {
+        "name": "The Borders Before Shadows Rule",
+        "body": "Every surface is defined by its 1px border and its tone. A shadow is added beneath, never used in place of the border. Ink and destructive buttons drop the shadow entirely.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Nested Surface Rule",
+        "body": "A table inside a card is part of the card: it loses its own border, radius and shadow and runs edge to edge under a top rule.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** take every colour, radius and shadow from the Protocol tokens in `tokens.css`; add a token there before using a new value.",
+      "**Do** keep dark as the default theme and give every new token a light-theme value under `[data-theme=\"light\"]`.",
+      "**Do** make primary actions ink buttons; in a row, show only the actions that apply, with secondary ones as quiet icon buttons.",
+      "**Do** show status as a neutral chip with an LED dot and the word (success, warning, destructive, chart-2, hollow for paused).",
+      "**Do** give every focusable element the 2px signal ring at 2px offset; never remove it.",
+      "**Do** put a 1px hairline on every surface before reaching for a shadow.",
+      "**Do** set URLs, keys and hostnames in JetBrains Mono, and money in tabular figures.",
+      "**Do** write labels, buttons, headings and toasts in sentence case.",
+      "**Do** use the 6 / 8 / 10 / 14 / full radius ladder and nothing between.",
+      "**Do** mark \"current\" in a chart with full ink and a word (\"So far\"); keep every other data mark in Quiet Text.",
+      "**Do** put a missing-setup message once, as the page banner, and hide the cards and sections that would only be empty because of it.",
+      "**Do** fold explainers behind a closed disclosure with the drawn chevron, and reveal optional configuration with an \"Add\" button per item.",
+      "**Do** put a page's creating action in the page head beside the title, as an ink button.",
+      "**Do** fold secondary filters into one Filters popover with an ink count pill, closing on outside click or Escape.",
+      "**Do** give every toast its kind's icon, keep Undo windows at 8s, and pause the countdown while the toast is hovered or focused.",
+      "**Do** say \"turned off\" and \"turned back on\" for Jellyfin access in the UI, never \"disabled\" or \"restored\", and write modal titles as plain sentences with no dash.",
+      "**Do** show the currency warning banner wherever totals add amounts from plans priced in different currencies."
+    ],
+    "donts": [
+      "**Don't** use signal green as a fill, a chart or progress bar, a background, a button colour or text; it lights only live, current or awaiting things, at LED size.",
+      "**Don't** tint a panel with Signal Soft unless that panel is waiting on the person; one per page, its action a default button.",
+      "**Don't** colour a primary action with a hue; the main button is ink.",
+      "**Don't** set controls, labels, tables or body copy in Bricolage Grotesque; it is for page titles, card and section headings, modal titles, names, KPI values and the wordmark.",
+      "**Don't** write uppercase or letterspaced labels; labels are 13px/500 sentence case.",
+      "**Don't** add a metric tile that repeats a list on the same page, a breadcrumb that repeats the page title, or a \"none yet\" card.",
+      "**Don't** distinguish states by tint strength alone; pair hue with a word or an icon.",
+      "**Don't** bring back the paper-and-ink world: no warm paper tones, no Newsreader or Geist, no violet ribbon accent.",
+      "**Don't** write the wordmark in title case or uppercase; it is lowercase Bricolage 600 at -0.04em, lowercased by CSS so assistive tech still reads \"Tallyfin\".",
+      "**Don't** use the large-cut mark at 32px or below; use the small cut so the LED still reads."
+    ]
+  }
+}

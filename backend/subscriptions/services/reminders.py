@@ -114,21 +114,21 @@ def build_digest(items: list[dict[str, Any]], on: date) -> tuple[str, str]:
         return f"• {item['name']} — {plan}"
 
     if overdue:
-        lines.append("OVERDUE")
+        lines.append("Overdue")
         for item in overdue:
             days = -item["days_until_due"]
             lines.append(f"{describe(item)} — {days} day{'s' if days != 1 else ''} overdue (was due {_human(item['due_date'])})")
         lines.append("")
     if today_items:
-        lines.append("DUE TODAY")
+        lines.append("Due today")
         for item in today_items:
             lines.append(describe(item))
         lines.append("")
     if soon:
-        lines.append("DUE SOON")
+        lines.append("Due soon")
         for item in soon:
             days = item["days_until_due"]
-            lines.append(f"{describe(item)} — due in {days} day{'s' if days != 1 else ''} ({item['due_date']})")
+            lines.append(f"{describe(item)} — due in {days} day{'s' if days != 1 else ''} ({_human(item['due_date'])})")
         lines.append("")
     return title, "\n".join(lines).strip()
 

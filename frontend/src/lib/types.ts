@@ -86,6 +86,8 @@ export interface Subscriber {
   days_until_due: number | null;
   monthly_revenue: number;
   is_paying: boolean;
+  /** How their most recent payment was made ('' if never recorded), so the payment form can start there. */
+  last_payment_method: string;
   created_at: string;
   updated_at: string;
 }
@@ -136,13 +138,19 @@ export interface SubscriberDetail extends Subscriber {
 
 export interface EnforcementOverview {
   enabled: boolean;
+  /** Automatic enforcement only disables anyone once the owner has reviewed the list and started it. */
+  started: boolean;
   after_days: number;
   grace_days: number;
+  /** Earliest number of days after a missed due date that access can turn off. */
+  cutoff_days: number;
+  channels_configured: boolean;
   reenable_on_payment: boolean;
   disable_message: string;
   jellyfin_configured: boolean;
   jellyfin_connection: ConnectionState;
-  pending_disable: { subscriber_id: number; name: string; reason: string }[];
+  /** reminded: a reminder for the current due date was delivered; without one, only a manual run turns access off. */
+  pending_disable: { subscriber_id: number; name: string; reason: string; reminded: boolean }[];
   pending_enable: { subscriber_id: number; name: string; reason: string }[];
   events: AccessEvent[];
 }

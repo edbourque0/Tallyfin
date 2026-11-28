@@ -1,9 +1,14 @@
 """
 Access enforcement: disable Jellyfin accounts whose subscription has lapsed.
 
-An account is disabled (and logged out everywhere) when
+An account is due to be disabled (and logged out everywhere) when
   - a billed subscriber is overdue by more than grace_days + auto_disable_after_days, or
   - an exempt account's "exempt until" date has passed (status "expired").
+
+Automatic enforcement is gentle: it never disables anyone until at least one reminder for
+their current due date was actually delivered on a configured channel, and it stays on hold
+until the owner has reviewed who it would affect and started it (auto_disable_started_at).
+A manual run from the Reminders page acts on exactly the people the owner confirmed.
 
 An account that Tallyfin disabled is re-enabled automatically once the
 subscriber is back in good standing (active, due soon, or exempt again),
@@ -22,7 +27,7 @@ from django.utils import timezone
 
 from ..integrations.http import IntegrationError
 from ..integrations.jellyfin import JellyfinClient
-from ..models import AccessEvent, AppSettings, Subscriber
+from ..models import AccessEvent, AppSettings, ReminderLog, Subscriber
 from .notifications import configured_channels, send_notification
 from .status import EXPIRED, GOOD_STANDING, OVERDUE, SubscriptionStatus, compute_status
 
@@ -47,22 +52,45 @@ def disable_reason(st: SubscriptionStatus, settings: AppSettings) -> str | None:
     return None
 
 
+def days_until_cutoff(settings: AppSettings) -> int:
+    """How many days after a missed due date access can turn off (the earliest; a reminder must also have gone out)."""
+    return int(settings.grace_days or 0) + max(int(settings.auto_disable_after_days or 0), 1)
+
+
+def was_reminded(sub: Subscriber, st: SubscriptionStatus) -> bool:
+    """At least one reminder for this due date reached a channel (ReminderLog rows exist only for delivered digests)."""
+    if st.due_date is None:
+        return False
+    return ReminderLog.objects.filter(subscriber=sub, due_date=st.due_date).exclude(channels="").exists()
+
+
 def plan_actions(
     settings: AppSettings, on: date | None = None
-) -> tuple[list[tuple[Subscriber, str]], list[tuple[Subscriber, str]]]:
-    """Return (to_disable, to_enable) as (subscriber, reason) pairs, without touching Jellyfin."""
+) -> tuple[list[tuple[Subscriber, str, bool]], list[tuple[Subscriber, str]]]:
+    """Return (to_disable, to_enable) without touching Jellyfin.
+
+    to_disable holds (subscriber, reason, reminded): ``reminded`` is False when no reminder for the
+    current due date was delivered yet, which keeps automatic enforcement away from that person.
+    """
     on = on or timezone.localdate()
-    to_disable: list[tuple[Subscriber, str]] = []
+    to_disable: list[tuple[Subscriber, str, bool]] = []
     to_enable: list[tuple[Subscriber, str]] = []
     for sub in Subscriber.objects.select_related("plan").filter(removed_from_jellyfin=False, is_admin=False):
         st = compute_status(sub, settings, on)
         if not sub.is_disabled:
             reason = disable_reason(st, settings)
             if reason:
-                to_disable.append((sub, reason))
+                to_disable.append((sub, reason, was_reminded(sub, st)))
         elif sub.access_disabled_by_app and st.status in GOOD_STANDING:
             to_enable.append((sub, f"back in good standing ({st.label.lower()})"))
     return to_disable, to_enable
+
+
+def start_automatic(settings: AppSettings) -> None:
+    """The owner reviewed the preview and wants automatic enforcement to run from now on."""
+    if settings.auto_disable_started_at is None:
+        settings.auto_disable_started_at = timezone.now()
+        settings.save(update_fields=["auto_disable_started_at"])
 
 
 def disable_access(
@@ -113,6 +141,9 @@ def _describe(sub: Subscriber, reason: str) -> dict[str, Any]:
 def run_enforcement(dry_run: bool = False, force: bool = False, only_ids: set[int] | None = None) -> dict[str, Any]:
     """Apply pending disables/re-enables.
 
+    ``force`` is a manual run the owner confirmed: it may disable anyone listed, reminded or not.
+    An automatic run (the scheduler) only disables people who were reminded, and none at all until
+    the owner has started automatic enforcement; restoring access is never held back.
     ``only_ids`` limits a manual run to the subscribers the admin saw and confirmed, so a list that
     changed between preview and confirmation never disables someone extra.
     """
@@ -122,11 +153,23 @@ def run_enforcement(dry_run: bool = False, force: bool = False, only_ids: set[in
     if not settings.jellyfin_configured:
         return {"skipped": "Jellyfin is not configured", "disabled": [], "enabled": [], "errors": []}
 
-    to_disable, to_enable = plan_actions(settings)
+    planned, to_enable = plan_actions(settings)
+    held: list[dict[str, Any]] = []
+    if force:
+        to_disable = [(s, r) for s, r, _reminded in planned]
+    else:
+        to_disable = []
+        for s, r, reminded in planned:
+            if settings.auto_disable_started_at is None:
+                held.append({**_describe(s, r), "held": "not_started"})
+            elif not reminded:
+                held.append({**_describe(s, r), "held": "not_reminded"})
+            else:
+                to_disable.append((s, r))
     if only_ids is not None:
         to_disable = [(s, r) for s, r in to_disable if s.pk in only_ids]
         to_enable = [(s, r) for s, r in to_enable if s.pk in only_ids]
-    result: dict[str, Any] = {"dry_run": dry_run, "disabled": [], "enabled": [], "errors": [], "failures": []}
+    result: dict[str, Any] = {"dry_run": dry_run, "disabled": [], "enabled": [], "errors": [], "failures": [], "held": held}
     if dry_run:
         result["disabled"] = [_describe(s, r) for s, r in to_disable]
         result["enabled"] = [_describe(s, r) for s, r in to_enable]
@@ -157,16 +200,16 @@ def run_enforcement(dry_run: bool = False, force: bool = False, only_ids: set[in
     if (result["disabled"] or result["enabled"]) and settings.notify_on_access_change and configured_channels(settings):
         lines = []
         if result["disabled"]:
-            lines.append("ACCESS DISABLED")
+            lines.append("Access turned off")
             lines += [f"• {item['name']} — {item['reason']}" for item in result["disabled"]]
             lines.append("")
         if result["enabled"]:
-            lines.append("ACCESS RESTORED")
+            lines.append("Access back on")
             lines += [f"• {item['name']} — {item['reason']}" for item in result["enabled"]]
         parts = []
         if result["disabled"]:
-            parts.append(f"{len(result['disabled'])} account{'s' if len(result['disabled']) != 1 else ''} disabled")
+            parts.append(f"access turned off for {len(result['disabled'])}")
         if result["enabled"]:
-            parts.append(f"{len(result['enabled'])} restored")
+            parts.append(f"back on for {len(result['enabled'])}")
         result["notified"] = send_notification(settings, "Tallyfin: " + ", ".join(parts), "\n".join(lines).strip())
     return result

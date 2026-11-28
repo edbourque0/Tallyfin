@@ -7,6 +7,15 @@ import { Card, ConnectionBadge, ErrorBanner, Field, Issue, Spinner, useToast } f
 
 type Service = 'jellyfin' | 'tracearr' | 'seerr';
 
+const CHANNELS = [
+  { key: 'discord', label: 'Discord' },
+  { key: 'telegram', label: 'Telegram' },
+  { key: 'ntfy', label: 'ntfy' },
+  { key: 'gotify', label: 'Gotify' },
+  { key: 'email', label: 'Email' },
+  { key: 'webhook', label: 'Webhook' },
+];
+
 /** Unsaved edits survive moving to another page and back (the router has no navigation blocker). */
 let draft: AppSettings | null = null;
 
@@ -25,6 +34,7 @@ export function SettingsPage() {
   const [testResult, setTestResult] = useState<Record<string, { ok: boolean; text: string }>>({});
 
   const [restored, setRestored] = useState(false);
+  const [opened, setOpened] = useState<Set<string>>(new Set());
   const [saveError, setSaveError] = useState<unknown>(null);
 
   useEffect(() => {
@@ -94,6 +104,7 @@ export function SettingsPage() {
   if (query.isLoading || !form) return <Spinner label="Loading settings…" />;
   if (query.error) return <ErrorBanner error={query.error} onRetry={() => query.refetch()} retrying={query.isFetching} />;
 
+  const show = (key: string) => form.notification_channels.includes(key) || opened.has(key);
   const set = <K extends keyof AppSettings>(key: K, value: AppSettings[K]) => setForm((f) => (f ? { ...f, [key]: value } : f));
   const text = (key: keyof AppSettings, props: InputHTMLAttributes<HTMLInputElement> = {}) => (
     <input value={String(form[key] ?? '')} onChange={(e) => set(key, e.target.value as never)} {...props} />
@@ -143,7 +154,7 @@ export function SettingsPage() {
   return (
     <div className="stack">
       <form className="stack" onSubmit={submit}>
-        <p className="text-muted">Keys and passwords are stored on the server and never shown again. Leave a masked field as it is to keep it, or clear it to remove it.</p>
+        <p className="text-muted">Saved keys and passwords stay hidden. Leave a masked field as it is to keep it, or clear it to remove it.</p>
         {restored && (
           <Issue kind="no_match" message="Your unsaved changes from earlier are back. Save them, or discard to start over." />
         )}
@@ -154,21 +165,29 @@ export function SettingsPage() {
           {connection('tracearr', 'Tracearr', 'Watch time, plays, transcodes and last-watched per user.', 'Settings → API Keys (starts with trr_pub_)')}
           {connection('seerr', 'Seerr / Jellyseerr', 'Media requests per user.', 'Settings → General → API Key')}
         </div>
+        <div className="field-row single">
+          <Field label="Sync every (minutes)" help="How often users, usage and requests are refreshed from these services.">
+            {number('sync_interval_minutes', { min: 5 })}
+          </Field>
+        </div>
 
         <h2 className="section-title">Billing</h2>
         <Card>
           <div className="field-row">
-            <Field label="Default currency" help="ISO code used for new plans and totals.">
-              {text('currency', { maxLength: 8 })}
+            <Field label="Default currency" help="Used for new plans and for totals.">
+              <select value={form.currency} onChange={(e) => set('currency', e.target.value)}>
+                {currencyOptions(form.currency).map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </select>
             </Field>
             <Field label="Due-soon window (days)" help="Subscribers whose payment is due within this many days are flagged.">
               {number('due_soon_days', { min: 0 })}
             </Field>
             <Field label="Grace period (days)" help="Days after the due date before a subscriber counts as overdue.">
               {number('grace_days', { min: 0 })}
-            </Field>
-            <Field label="Sync interval (minutes)" help="How often the scheduler refreshes users and usage.">
-              {number('sync_interval_minutes', { min: 5 })}
             </Field>
           </div>
         </Card>
@@ -199,13 +218,11 @@ export function SettingsPage() {
               <input type="checkbox" checked={form.reminders_enabled} onChange={(e) => set('reminders_enabled', e.target.checked)} /> Send a daily reminder digest
             </label>
             <div className="field-row">
-              <Field label="Send time" help="Local server time (TZ of the backend container).">
+              <Field label="Send time" help="In the server's time zone.">
                 <input type="time" value={form.reminder_time} onChange={(e) => set('reminder_time', e.target.value)} />
               </Field>
-              <Field label="Days before due date" help="Comma-separated, e.g. 7,3,1.">
-                {text('reminder_days_before')}
-              </Field>
-              <Field label="Repeat overdue every (days)" help="After the first overdue notice. 0 = only once.">
+              <ReminderDays value={form.reminder_days_before} onChange={(v) => set('reminder_days_before', v)} />
+              <Field label="Repeat overdue every (days)" help="After the first overdue reminder. 0 sends it only once.">
                 {number('reminder_overdue_every_days', { min: 0 })}
               </Field>
             </div>
@@ -216,40 +233,54 @@ export function SettingsPage() {
         <Card>
           <div className="stack">
             <label className="check">
-              <input type="checkbox" checked={form.auto_disable_enabled} onChange={(e) => set('auto_disable_enabled', e.target.checked)} /> Automatically disable the Jellyfin account and log out every session when a subscription lapses
+              <input type="checkbox" checked={form.auto_disable_enabled} onChange={(e) => set('auto_disable_enabled', e.target.checked)} /> Turn off Jellyfin access
+              automatically when a payment is missed
             </label>
-            <p className="help">
-              Applies to billed subscribers once they are past the grace period, and to exempt accounts whose “exempt until” date has passed. Jellyfin administrators are never
-              disabled, and accounts you disabled manually are never re-enabled automatically. The scheduler checks every few minutes; you can also apply it from the Reminders page.
+            <p className="rule">
+              {form.auto_disable_enabled ? (
+                <>
+                  Access turns off <strong>{cutoffDays(form)}</strong> after a missed payment, and only once a reminder about it has gone out. With no
+                  notification channel, it never turns off by itself.
+                </>
+              ) : (
+                <>Access only turns off when you do it, from the Reminders page or a subscriber's page.</>
+              )}
             </p>
-            <div className="field-row">
-              <Field label="Extra days overdue before disabling" help="Counted after the grace period. 0 = as soon as they count as overdue.">
+            <div className="field-row single">
+              <Field label="Extra days after the grace period" help="0 turns access off the day after the grace period ends.">
                 {number('auto_disable_after_days', { min: 0 })}
               </Field>
-              <Field label="Message shown on their screens" help="Sent to their active Jellyfin sessions right before they are logged out.">
-                {text('disable_message', { maxLength: 300 })}
-              </Field>
             </div>
+            <DisableMessage value={form.disable_message} onChange={(v) => set('disable_message', v)} />
+            <p className="help">Jellyfin administrators are never turned off, and anyone you turned off by hand is never turned back on automatically.</p>
             <label className="check">
-              <input type="checkbox" checked={form.auto_reenable_on_payment} onChange={(e) => set('auto_reenable_on_payment', e.target.checked)} /> Restore access automatically once a payment puts them back in good standing
+              <input type="checkbox" checked={form.auto_reenable_on_payment} onChange={(e) => set('auto_reenable_on_payment', e.target.checked)} /> Turn access back on
+              automatically when a payment brings them up to date
             </label>
             <label className="check">
-              <input type="checkbox" checked={form.notify_on_access_change} onChange={(e) => set('notify_on_access_change', e.target.checked)} /> Notify me on the configured channels when accounts are disabled or restored
+              <input type="checkbox" checked={form.notify_on_access_change} onChange={(e) => set('notify_on_access_change', e.target.checked)} /> Tell me on my
+              notification channels when someone's access is turned off or back on
             </label>
           </div>
         </Card>
 
         <h2 className="section-title">Notification channels</h2>
+        {/* Channels in use stay open; the rest wait behind one "Add" button each instead of six empty forms. */}
         <div className="grid grid-2">
+          {show('discord') && (
           <Card title="Discord" subtitle="Server settings → Integrations → Webhooks">
             <Field label="Webhook URL">{secret('discord_webhook_url', 'https://discord.com/api/webhooks/…')}</Field>
           </Card>
+          )}
+          {show('telegram') && (
           <Card title="Telegram" subtitle="Create a bot with @BotFather and get your chat id from @userinfobot">
             <div className="field-row">
               <Field label="Bot token">{secret('telegram_bot_token')}</Field>
               <Field label="Chat id">{text('telegram_chat_id')}</Field>
             </div>
           </Card>
+          )}
+          {show('ntfy') && (
           <Card title="ntfy" subtitle="Self-hosted or ntfy.sh">
             <div className="field-row">
               <Field label="Server URL">{text('ntfy_url', { placeholder: 'https://ntfy.sh' })}</Field>
@@ -257,12 +288,16 @@ export function SettingsPage() {
               <Field label="Access token (optional)">{secret('ntfy_token')}</Field>
             </div>
           </Card>
+          )}
+          {show('gotify') && (
           <Card title="Gotify">
             <div className="field-row">
               <Field label="Server URL">{text('gotify_url')}</Field>
               <Field label="App token">{secret('gotify_token')}</Field>
             </div>
           </Card>
+          )}
+          {show('email') && (
           <Card title="Email (SMTP)">
             <div className="field-row">
               <Field label="Host">{text('email_host')}</Field>
@@ -276,10 +311,23 @@ export function SettingsPage() {
               <input type="checkbox" checked={form.email_use_tls} onChange={(e) => set('email_use_tls', e.target.checked)} /> Use STARTTLS (uncheck for port 465 SSL)
             </label>
           </Card>
+          )}
+          {show('webhook') && (
           <Card title="Generic webhook" subtitle="POST JSON {title, message, items} to any URL (n8n, Home Assistant…)">
             <Field label="URL">{secret('webhook_url', 'https://…')}</Field>
           </Card>
+          )}
         </div>
+        {CHANNELS.some((c) => !show(c.key)) && (
+          <div className="row">
+            <span className="small text-muted">Add a channel:</span>
+            {CHANNELS.filter((c) => !show(c.key)).map((c) => (
+              <button key={c.key} type="button" className="btn btn-sm" onClick={() => setOpened((o) => new Set(o).add(c.key))}>
+                {c.label}
+              </button>
+            ))}
+          </div>
+        )}
         <div className="row">
           <button type="button" className="btn" onClick={() => testNotify.mutate()} disabled={testNotify.isPending || form.notification_channels.length === 0}>
             Send test notification
@@ -322,6 +370,68 @@ export function SettingsPage() {
 
       <h2 className="section-title">Account</h2>
       <PasswordCard />
+    </div>
+  );
+}
+
+const COMMON_CURRENCIES = ['USD', 'CAD', 'EUR', 'GBP', 'AUD', 'NZD', 'CHF', 'SEK', 'NOK', 'DKK', 'JPY', 'MXN', 'BRL', 'INR'];
+
+function currencyOptions(current: string): string[] {
+  return current && !COMMON_CURRENCIES.includes(current) ? [current, ...COMMON_CURRENCIES] : COMMON_CURRENCIES;
+}
+
+/** Grace days plus the extra days (at least one): the same rule the backend enforces. */
+function cutoffDays(form: AppSettings): string {
+  const n = (Number(form.grace_days) || 0) + Math.max(Number(form.auto_disable_after_days) || 0, 1);
+  return `${n} day${n === 1 ? '' : 's'}`;
+}
+
+const REMINDER_DAY_CHOICES = [1, 2, 3, 5, 7, 10, 14];
+
+/** "Days before due date" as toggles instead of comma-separated text; stored as the same "7,3,1" string. */
+function ReminderDays({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const chosen = new Set(
+    String(value ?? '')
+      .split(',')
+      .map((d) => Number(d.trim()))
+      .filter((d) => Number.isInteger(d) && d > 0),
+  );
+  const choices = Array.from(new Set([...REMINDER_DAY_CHOICES, ...chosen])).sort((a, b) => a - b);
+  const toggle = (d: number) => {
+    const next = new Set(chosen);
+    if (next.has(d)) next.delete(d);
+    else next.add(d);
+    onChange(
+      Array.from(next)
+        .sort((a, b) => b - a)
+        .join(','),
+    );
+  };
+  return (
+    <div className="field">
+      <span id="reminder-days-label">Days before the due date</span>
+      <div className="chips" role="group" aria-labelledby="reminder-days-label">
+        {choices.map((d) => (
+          <button key={d} type="button" className={`chip ${chosen.has(d) ? 'active' : ''}`} aria-pressed={chosen.has(d)} onClick={() => toggle(d)}>
+            {d}
+          </button>
+        ))}
+      </div>
+      <span className="help">{chosen.size ? 'A reminder also goes out on the due date itself.' : 'Only on the due date, then while overdue.'}</span>
+    </div>
+  );
+}
+
+/** The message friends see on screen right before they're signed out, edited where it can be read in full. */
+function DisableMessage({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const text = value ?? '';
+  return (
+    <div className="field">
+      <label htmlFor="disable-message">Message on their screen</label>
+      <textarea id="disable-message" value={text} maxLength={300} rows={3} onChange={(e) => onChange(e.target.value)} />
+      <span className="help">
+        Shown on whatever they're watching, right before they're signed out. Keep it friendly; they're people you know. {text.length}/300
+      </span>
     </div>
   );
 }

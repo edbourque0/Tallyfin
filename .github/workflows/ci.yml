@@ -73,6 +73,7 @@ jobs:
     name: Build and push ${{ matrix.service }} image
     needs: [backend-tests, frontend-build]
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     permissions:
       contents: read
       packages: write

@@ -1,4 +1,6 @@
-FROM node:22-alpine AS build
+# The build output is static, architecture-independent files, so build natively on the
+# runner's platform instead of under QEMU (Node crashes with SIGILL when emulated on arm64).
+FROM --platform=$BUILDPLATFORM node:22-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
